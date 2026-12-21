@@ -1,0 +1,74 @@
+package com.example.ui.theme
+
+import androidx.annotation.StringRes
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+
+/**
+ * Self-contained theme contract used by [ThemeRegistry].
+ * To add a new theme later:
+ * 1. Create a file under `ui/theme/palettes/` defining a [ThemePalette].
+ * 2. Register it in `ThemeRegistry.allThemes`.
+ * No changes are required in `Theme.kt`, `MainActivity.kt`, or `SettingsSheet.kt`.
+ */
+@Immutable
+data class ThemePalette(
+  val id: String,
+  @StringRes val labelRes: Int,
+  val isDark: Boolean,
+  val colorScheme: ColorScheme,
+  val extraColors: ExtraColors,
+  val logColors: LogColors,
+  val outlineLegend: OutlineLegendPalette,
+) {
+  val previewBackground: Color get() = colorScheme.background
+  val previewSurface: Color get() = colorScheme.surface
+  val previewAccent: Color get() = colorScheme.primary
+}
+
+/** Colors Material 3 has no slot for: console log levels. */
+@Immutable
+data class ExtraColors(
+  val warn: Color,
+  val logInfo: Color,
+  val logDim: Color,
+)
+
+/** Semantic color tokens for console log levels and developer indicators. */
+@Immutable
+data class LogColors(
+  val logText: Color,
+  val logBadge: Color,
+  val logRowBg: Color,
+  val debugText: Color,
+  val debugBadge: Color,
+  val debugRowBg: Color,
+  val infoText: Color,
+  val infoBadge: Color,
+  val infoRowBg: Color,
+  val warnText: Color,
+  val warnBadge: Color,
+  val warnRowBg: Color,
+  val errorText: Color,
+  val errorBadge: Color,
+  val errorRowBg: Color,
+  val dividerSubtle: Color,
+  val consoleBackground: Color,
+  val securitySecure: Color,
+  val securityLocal: Color,
+  val securityHttp: Color,
+  val statusActiveDot: Color,
+  val heroOverlayStart: Color,
+  val heroOverlayEnd: Color,
+)
+
+/** Legend colors for the Elements outline overlay, synced per theme palette. */
+@Immutable
+data class OutlineLegendPalette(
+  val all: Color,
+  val layout: Color,
+  val actions: Color,
+  val media: Color,
+  val text: Color,
+)

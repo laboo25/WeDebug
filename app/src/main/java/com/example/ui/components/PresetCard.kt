@@ -1,0 +1,166 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.R
+import com.example.ui.theme.AppIcons
+import com.example.ui.theme.LogMonoStyles
+import com.example.ui.theme.WeDebugStyle
+
+/**
+ * Reusable interactive card for quick-connect presets, the featured sandbox launcher,
+ * and recent URL history entries.
+ */
+@Composable
+fun PresetCard(
+  title: String,
+  urlDisplay: String,
+  icon: ImageVector,
+  accentColor: Color,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  subtitle: String? = null,
+  badgeText: String? = null,
+  isHighlighted: Boolean = false,
+  testTag: String = "preset_card",
+  onRemove: (() -> Unit)? = null,
+) {
+  val dimens = WeDebugStyle.dimens
+  val borderColor =
+    if (isHighlighted) accentColor.copy(alpha = 0.45f)
+    else MaterialTheme.colorScheme.outlineVariant
+  val surfaceColor =
+    if (isHighlighted) MaterialTheme.colorScheme.primaryContainer
+    else MaterialTheme.colorScheme.surface
+
+  Surface(
+    onClick = onClick,
+    modifier = modifier
+      .fillMaxWidth()
+      .testTag(testTag),
+    shape = if (isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.medium,
+    color = surfaceColor,
+    border = BorderStroke(dimens.borderThin, borderColor),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .then(
+          if (isHighlighted) {
+            Modifier.background(
+              Brush.horizontalGradient(
+                colors = listOf(accentColor.copy(alpha = 0.14f), Color.Transparent),
+              ),
+            )
+          } else {
+            Modifier
+          },
+        )
+        .padding(
+          start = dimens.spaceMD,
+          top = dimens.spaceMD,
+          bottom = dimens.spaceMD,
+          end = if (onRemove != null) dimens.spaceXS else dimens.spaceMD,
+        ),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(dimens.spaceMD),
+    ) {
+      Surface(
+        modifier = Modifier.size(dimens.iconLG + dimens.spaceMD),
+        shape = RoundedCornerShape(dimens.radiusMD),
+        color = accentColor.copy(alpha = 0.14f),
+        border = BorderStroke(dimens.borderThin, accentColor.copy(alpha = 0.28f)),
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accentColor,
+            modifier = Modifier.size(dimens.iconMD),
+          )
+        }
+      }
+
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceXXS),
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(dimens.spaceSM),
+        ) {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (badgeText != null) {
+            StatusBadge(text = badgeText, accentColor = accentColor)
+          }
+        }
+        Text(
+          text = urlDisplay,
+          style = LogMonoStyles.logMeta,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (!subtitle.isNullOrBlank()) {
+          Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      if (onRemove != null) {
+        IconButton(
+          onClick = onRemove,
+          modifier = Modifier.testTag("${testTag}_remove"),
+        ) {
+          Icon(
+            imageVector = AppIcons.Close,
+            contentDescription = stringResource(R.string.cd_remove_recent),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(dimens.iconSM),
+          )
+        }
+      } else {
+        Icon(
+          imageVector = AppIcons.ArrowRightS,
+          contentDescription = null,
+          tint = accentColor.copy(alpha = if (isHighlighted) 0.9f else 0.55f),
+          modifier = Modifier.size(dimens.iconSM),
+        )
+      }
+    }
+  }
+}

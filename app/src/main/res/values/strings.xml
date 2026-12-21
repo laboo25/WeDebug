@@ -1,0 +1,296 @@
+<resources>
+    <string name="app_name">WeDebug</string>
+    <string name="app_tagline">Inspect localhost &amp; live web consoles</string>
+
+    <!-- Navigation & Toolbar -->
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_forward">Navigate forward</string>
+    <string name="cd_reload">Reload page</string>
+    <string name="cd_hard_reload">Hard reload without cache</string>
+    <string name="cd_stop">Stop loading</string>
+    <string name="hard_reload_done">Hard reloaded (cache bypassed)</string>
+    <string name="badge_no_cache">NO CACHE</string>
+    <string name="badge_errors_format">%1$d ERR</string>
+    <string name="badge_warns_format">%1$d WRN</string>
+    <string name="settings_disable_cache">Disable cache</string>
+    <string name="settings_disable_cache_desc">Always fetch fresh files from server (LOAD_NO_CACHE)</string>
+    <string name="cd_home">Open start page</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_clear_url">Clear URL</string>
+    <string name="cd_go">Load URL</string>
+    <string name="cd_desktop_mode">Toggle desktop user agent</string>
+    <string name="cd_layout_mode">Switch layout view</string>
+    <string name="cd_security_secure">HTTPS secure connection</string>
+    <string name="cd_security_local">Local development connection</string>
+    <string name="cd_security_http">HTTP connection</string>
+    <string name="cd_drag_divider">Drag to resize console panel</string>
+    <string name="cd_app_logo">WeDebug logo</string>
+
+    <!-- Address Bar -->
+    <string name="url_placeholder">URL or localhost:3000</string>
+    <string name="error_invalid_url">Enter a valid URL or localhost port</string>
+
+    <!-- Home / Presets -->
+    <string name="home_recent_urls">Recent Sessions</string>
+    <string name="cd_toggle_recent_sessions">Expand or collapse recent sessions</string>
+    <string name="home_clear_history">Clear</string>
+    <string name="home_empty_recent_title">No recent sessions</string>
+    <string name="home_empty_recent_desc">Recent URLs will appear here.</string>
+    <string name="home_try_sandbox">Console Sandbox</string>
+    <string name="home_sandbox_subtitle">Test console, storage &amp; network live</string>
+
+    <!-- Console Module -->
+    <string name="console_title">Console</string>
+    <string name="console_search_hint">Filter logs</string>
+    <string name="console_clear">Clear logs</string>
+    <string name="console_pause">Pause log stream</string>
+    <string name="console_resume">Resume log stream</string>
+    <string name="console_copy_all">Copy all logs</string>
+    <string name="console_auto_scroll">Auto-scroll</string>
+    <string name="console_preserve_active">Preserving logs</string>
+    <string name="console_paused_banner">Stream paused (%1$d buffered)</string>
+    <string name="console_empty_title">No console logs</string>
+    <string name="console_empty_desc">Console output appears here.</string>
+    <string name="console_filtered_empty_title">No matching logs</string>
+    <string name="console_filtered_empty_desc">Try another filter or search term.</string>
+    <string name="console_clear_filters">Reset filters</string>
+    <string name="console_copied">Copied to clipboard</string>
+    <string name="console_copied_count">Copied %1$d logs</string>
+
+    <!-- Log Detail Sheet -->
+    <string name="detail_title">Log Entry</string>
+    <string name="detail_level">Level</string>
+    <string name="detail_timestamp">Time</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_line">Line</string>
+    <string name="detail_unknown_source">inline / unknown</string>
+    <string name="detail_copy_message">Copy message</string>
+    <string name="detail_copy_full">Copy full entry</string>
+
+    <!-- Layout Modes -->
+    <string name="layout_split">Split</string>
+    <string name="layout_split_screen">Split screen</string>
+    <string name="layout_float">Float</string>
+    <string name="layout_web">Web</string>
+    <string name="layout_console">Debug</string>
+    <string name="layout_web_only">Web only</string>
+    <string name="layout_debug_only">Debug only</string>
+    <string name="cd_more_options">More options</string>
+    <string name="menu_hard_reload">Hard reload</string>
+    <string name="menu_desktop_site">Desktop site</string>
+    <string name="menu_disable_cache">Disable cache</string>
+    <string name="menu_settings">Settings</string>
+    <string name="cd_toggle_inspector_mode">Switch between split screen and floating debugger</string>
+    <string name="cd_float_bubble">Open floating debug panel</string>
+    <string name="cd_float_drag">Drag to move floating debug panel</string>
+    <string name="cd_float_resize">Drag to resize floating debug panel</string>
+    <string name="cd_float_dock">Switch to split screen</string>
+    <string name="cd_float_minimize">Minimize floating debug panel</string>
+    <string name="float_mode_label">Float</string>
+
+    <!-- Settings Sheet -->
+    <string name="settings_title">Debugger Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_inspector_mode">Debug Panel Layout</string>
+    <string name="settings_section_webview">WebView Engine</string>
+    <string name="settings_section_console">Console Capture</string>
+    <string name="settings_section_storage">Data &amp; Cache</string>
+    <string name="settings_section_about">About</string>
+
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_purple">Purple</string>
+    <string name="settings_theme_light">Light</string>
+
+    <string name="settings_js_enabled">JavaScript execution</string>
+    <string name="settings_js_desc">Required for most sites and console output</string>
+    <string name="settings_dom_storage">DOM storage (localStorage)</string>
+    <string name="settings_dom_desc">Allow localStorage and sessionStorage</string>
+    <string name="settings_desktop_ua">Desktop user agent</string>
+    <string name="settings_desktop_desc">Request desktop viewport &amp; headers</string>
+    <string name="settings_zoom_controls">Pinch-to-zoom</string>
+    <string name="settings_zoom_desc">Allow zooming inside WebView</string>
+    <string name="settings_remote_debug">Chrome remote debugging</string>
+    <string name="settings_remote_desc">Expose WebView to chrome://inspect</string>
+
+    <string name="settings_preserve_logs">Preserve logs on reload</string>
+    <string name="settings_preserve_desc">Keep earlier console messages when navigating</string>
+    <string name="settings_auto_scroll">Auto-scroll to latest</string>
+    <string name="settings_auto_scroll_desc">Follow newest incoming log entries</string>
+    <string name="settings_buffer_limit">Max buffer: %1$d entries</string>
+
+    <string name="settings_clear_history">Clear recent URLs</string>
+    <string name="settings_clear_cache">Clear WebView cache</string>
+    <string name="settings_cache_cleared">WebView cache cleared</string>
+    <string name="settings_history_cleared">Recent URLs cleared</string>
+
+    <string name="settings_version_format">Version %1$s (build %2$d)</string>
+    <string name="settings_open_source_note">100% free, local-only Android WebView inspector. No tracking, no cloud required.</string>
+
+    <!-- Storage & Cookies Module -->
+    <string name="storage_title">Storage</string>
+    <string name="storage_search_hint">Search storage</string>
+    <string name="storage_refresh">Refresh storage</string>
+    <string name="storage_add">Add item</string>
+    <string name="storage_clear">Clear %1$s</string>
+    <string name="storage_clear_confirm_title">Clear %1$s?</string>
+    <string name="storage_clear_confirm_body">This will permanently remove all entries in %1$s for the current site.</string>
+    <string name="storage_confirm_clear">Clear all</string>
+    <string name="storage_cancel">Cancel</string>
+    <string name="storage_empty_title">No %1$s entries</string>
+    <string name="storage_empty_desc">Tap + to add an entry.</string>
+    <string name="storage_filtered_empty_title">No matching items</string>
+    <string name="storage_filtered_empty_desc">Try another search term.</string>
+    <string name="storage_editor_add_title">Add %1$s Entry</string>
+    <string name="storage_editor_edit_title">Edit %1$s Entry</string>
+    <string name="storage_key_label">Key / Name</string>
+    <string name="storage_value_label">Value</string>
+    <string name="storage_save">Save</string>
+    <string name="storage_delete">Delete</string>
+    <string name="storage_saved">Saved to %1$s</string>
+    <string name="storage_deleted">Removed from %1$s</string>
+    <string name="storage_cleared">Cleared %1$s</string>
+    <string name="storage_empty_key_error">Key cannot be empty</string>
+    <string name="storage_js_disabled">Enable JavaScript in Settings to inspect Web Storage.</string>
+    <string name="cd_delete_item">Delete entry</string>
+    <string name="cd_edit_item">Edit entry</string>
+    <string name="storage_copy_json">Copy all as JSON</string>
+    <string name="storage_format_json">Format JSON</string>
+    <string name="idb_empty_title">No IndexedDB databases</string>
+    <string name="idb_empty_desc">No databases found for this site.</string>
+    <string name="idb_unavailable_title">IndexedDB unavailable</string>
+    <string name="idb_no_stores">No object stores in this database.</string>
+    <string name="idb_empty_store">No records in this object store.</string>
+    <string name="idb_showing_subset">Showing first %1$d of %2$d records</string>
+    <string name="idb_delete_db_title">Delete %1$s?</string>
+    <string name="idb_delete_db_body">This permanently removes the IndexedDB database and all its object stores for the current site.</string>
+    <string name="idb_clear_store_title">Clear %1$s?</string>
+    <string name="idb_clear_store_body">This removes all records from this object store inside %1$s.</string>
+    <string name="idb_db_deleted">Deleted database %1$s</string>
+
+    <!-- Network Inspector Module -->
+    <string name="network_title">Network</string>
+    <string name="network_search_hint">Filter requests</string>
+    <string name="network_clear">Clear requests</string>
+    <string name="network_pause">Pause capture</string>
+    <string name="network_resume">Resume capture</string>
+    <string name="network_paused_banner">Network capture paused</string>
+    <string name="network_empty_title">No requests captured</string>
+    <string name="network_empty_desc">Reload or interact with the page.</string>
+    <string name="network_filtered_empty_title">No matching requests</string>
+    <string name="network_filtered_empty_desc">Try another filter or search term.</string>
+    <string name="network_detail_title">Request Details</string>
+    <string name="network_detail_url">URL</string>
+    <string name="network_detail_method">Method</string>
+    <string name="network_detail_type">Type</string>
+    <string name="network_detail_status">Status</string>
+    <string name="network_detail_duration">Duration</string>
+    <string name="network_detail_content_type">Content-Type</string>
+    <string name="network_detail_size">Size</string>
+    <string name="network_detail_error">Error</string>
+    <string name="network_copy_url">Copy URL</string>
+    <string name="network_copy_summary">Copy summary</string>
+
+    <!-- JS Console REPL -->
+    <string name="repl_placeholder">Run JavaScript…</string>
+    <string name="repl_js_disabled">JavaScript disabled</string>
+    <string name="repl_run">Run JavaScript</string>
+    <string name="repl_history">Command history</string>
+    <string name="repl_clear_history">Clear history</string>
+    <string name="repl_history_cleared">Command history cleared</string>
+
+    <!-- Elements & Viewport Inspector -->
+    <string name="elements_title">Elements</string>
+    <string name="elements_refresh">Refresh DOM &amp; meta</string>
+    <string name="elements_toggle_outlines">Toggle element outlines</string>
+    <string name="elements_outlines_title">Element Outlines</string>
+    <string name="elements_outlines_desc">Draw non-shifting colored borders around DOM elements to inspect box alignment and spacing.</string>
+    <string name="elements_outlines_on">Element outlines enabled</string>
+    <string name="elements_outlines_off">Element outlines disabled</string>
+    <string name="elements_viewport_title">Viewport Size Preset</string>
+    <string name="elements_viewport_reset">Reset to Auto</string>
+    <string name="elements_viewport_live">Live: %1$s · DPR %2$s</string>
+    <string name="elements_badge_outlines">OUTLINES</string>
+    <string name="elements_page_info">Document &amp; Viewport</string>
+    <string name="elements_dom_summary">DOM Summary</string>
+    <string name="elements_headings">Heading Outline</string>
+    <string name="elements_no_headings">No heading tags (h1–h6) found.</string>
+    <string name="elements_label_title">Title</string>
+    <string name="elements_label_doctype">Doctype</string>
+    <string name="elements_label_lang">Lang</string>
+    <string name="elements_label_charset">Charset</string>
+    <string name="elements_label_canonical">Canonical</string>
+    <string name="elements_label_inner">Viewport</string>
+    <string name="elements_label_scroll">Scroll Size</string>
+    <string name="elements_label_dpr">Pixel Ratio</string>
+    <string name="elements_label_url">URL</string>
+    <string name="elements_meta_search_hint">Search meta</string>
+    <string name="elements_meta_empty_title">No meta tags</string>
+    <string name="elements_meta_empty_desc">Tap refresh after page loads.</string>
+    <string name="elements_meta_filtered_empty">No matching meta tags</string>
+    <string name="elements_html_copy">Copy HTML</string>
+    <string name="elements_html_empty_title">No HTML snapshot</string>
+    <string name="elements_html_empty_desc">Tap refresh to capture source.</string>
+    <string name="elements_html_truncated">Showing first %1$d of %2$d characters</string>
+    <string name="elements_html_chars">%1$d chars</string>
+    <string name="elements_js_disabled">Enable JavaScript to inspect DOM.</string>
+    <string name="elements_stat_nodes">Nodes</string>
+    <string name="elements_stat_meta">Meta</string>
+    <string name="elements_stat_scripts">Scripts</string>
+    <string name="elements_stat_styles">Styles</string>
+    <string name="elements_stat_images">Images</string>
+    <string name="elements_stat_links">Links</string>
+    <string name="elements_stat_forms">Forms</string>
+    <string name="elements_stat_inputs">Inputs</string>
+    <string name="elements_picker_toggle">Toggle element picker</string>
+    <string name="elements_picker_title">Tap-to-Inspect Picker</string>
+    <string name="elements_picker_desc">Tap an element on the page to inspect it.</string>
+    <string name="elements_picker_start">Start Picker</string>
+    <string name="elements_picker_stop">Stop Picker</string>
+    <string name="elements_picker_on">Picker active — tap any element on the page</string>
+    <string name="elements_picker_off">Element picker stopped</string>
+    <string name="elements_picker_banner">Tap any element on the page to inspect.</string>
+    <string name="elements_badge_picking">PICK</string>
+    <string name="elements_audit_title">Page Health &amp; A11y</string>
+    <string name="elements_selector_hint">CSS selector</string>
+    <string name="elements_selector_run">Run selector query</string>
+    <string name="elements_selector_matches">%1$d match</string>
+    <string name="elements_selector_invalid">Invalid selector</string>
+    <string name="elements_selector_empty">No matching elements</string>
+    <string name="elements_selector_empty_desc">Try another CSS selector.</string>
+    <string name="elements_tree_empty_title">No DOM nodes</string>
+    <string name="elements_tree_empty_desc">Tap refresh after page loads.</string>
+    <string name="cd_toggle_dom_node">Expand or collapse DOM node</string>
+    <string name="elements_inspect_empty_title">No element selected</string>
+    <string name="elements_inspect_empty_desc">Pick an element or choose one from Tree.</string>
+    <string name="elements_action_highlight">Highlight</string>
+    <string name="elements_action_hide">Hide</string>
+    <string name="elements_action_show">Show</string>
+    <string name="elements_action_edit_text">Edit Text</string>
+    <string name="elements_action_copy_selector">Selector</string>
+    <string name="elements_action_copy_html">HTML</string>
+    <string name="elements_action_delete">Delete</string>
+    <string name="elements_edit_text_label">Element text content</string>
+    <string name="elements_apply">Apply</string>
+    <string name="elements_apply_css">Apply inline CSS</string>
+    <string name="elements_live_css_title">Live Inline Style</string>
+    <string name="elements_box_model_title">Box Model</string>
+    <string name="elements_attributes_title">Attributes</string>
+    <string name="elements_computed_title">Computed Styles</string>
+    <string name="elements_css_applied">Inline CSS applied</string>
+    <string name="elements_text_applied">Element text updated</string>
+    <string name="elements_removed">Element removed from DOM</string>
+    <string name="elements_html_format">Format</string>
+    <string name="elements_html_search_hint">Search HTML</string>
+
+    <!-- Misc -->
+    <string name="cd_remove_recent">Remove recent URL</string>
+    <string name="cd_close_sheet">Close</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="web_error_title">Could not load page</string>
+    <string name="web_error_retry">Retry</string>
+    <string name="web_error_open_home">Back to presets</string>
+    <string name="badge_local">LOCAL</string>
+    <string name="badge_sandbox">SANDBOX</string>
+    <string name="badge_active">ACTIVE</string>
+</resources>

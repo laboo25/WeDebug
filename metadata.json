@@ -1,0 +1,6 @@
+{
+  "name": "WeDebug",
+  "description": "Debug any localhost or website with Android WebView and live console logs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
