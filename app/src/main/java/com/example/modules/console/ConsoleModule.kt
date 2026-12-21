@@ -1,11 +1,16 @@
 package com.example.modules.console
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,18 +42,19 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.ConsoleLogEntry
 import com.example.core.model.LogLevel
-import com.example.ui.components.ConsoleFilterBar
+import com.example.core.registry.LogLevelRegistry
 import com.example.ui.components.ConsoleLogRow
 import com.example.ui.components.EmptyStateView
-import com.example.ui.components.InspectorSearchToggleButton
-import com.example.ui.components.StatusBadge
+import com.example.ui.components.InspectorPillChip
+import com.example.ui.components.InspectorSearchBox
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 
 /**
- * Registered Console Inspector module with a single compact action strip (no redundant header),
- * collapsible search, semantic level pills, live/paused buffering, and quick-snippet JS REPL.
+ * Clean minimal Console module matching the reference screenshot:
+ * ONE single filter row (`All  Log  Info  Warn  Error` + `Trash` + `⋮`), flat single-line-first
+ * timestamp + colored monospace logs, and sleek bottom REPL bar.
  */
 @Composable
 fun ConsoleModule(
@@ -79,6 +89,7 @@ fun ConsoleModule(
   val logColors = WeDebugStyle.logColors
   val listState = rememberLazyListState()
   var searchExpanded by rememberSaveable { mutableStateOf(false) }
+  var optionsMenuOpen by remember { mutableStateOf(false) }
 
   LaunchedEffect(filteredLogs.size, autoScrollEnabled, isPaused) {
     if (autoScrollEnabled && !isPaused && filteredLogs.isNotEmpty()) {
@@ -94,84 +105,43 @@ fun ConsoleModule(
 
   Surface(
     modifier = modifier.fillMaxSize(),
-    color = logColors.consoleBackground,
+    color = MaterialTheme.colorScheme.surface,
   ) {
     Column(modifier = Modifier.fillMaxSize()) {
-      // Compact action strip replacing the redundant duplicate module title row
+      // Single calm row: outlined filter pills on left, Trash & overflow menu on right
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface)
           .padding(start = dimens.spaceSM, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        StatusBadge(
-          text = if (isPaused) "PAUSED" else "LIVE",
-          accentColor = if (isPaused) logColors.warnBadge else logColors.statusActiveDot,
-          showDot = true,
-        )
-        if (preserveLogs) {
-          StatusBadge(
-            text = "KEEP",
+        Row(
+          modifier = Modifier
+            .weight(1f)
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          InspectorPillChip(
+            label = "All",
+            selected = selectedLevels.isEmpty(),
             accentColor = MaterialTheme.colorScheme.primary,
-            outlined = true,
-            modifier = Modifier.padding(start = 6.dp),
+            onClick = onClearLevels,
+            modifier = Modifier.testTag("filter_chip_all"),
           )
+          LogLevelRegistry.orderedLevels.forEach { level ->
+            val meta = LogLevelRegistry.metaFor(level)
+            val visuals = LogLevelRegistry.visualsFor(level, logColors)
+            InspectorPillChip(
+              label = meta.displayName,
+              selected = level in selectedLevels,
+              accentColor = visuals.badgeColor,
+              onClick = { onToggleLevel(level) },
+              modifier = Modifier.testTag("filter_chip_${level.name.lowercase()}"),
+            )
+          }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        InspectorSearchToggleButton(
-          expanded = searchExpanded,
-          hasActiveQuery = searchQuery.isNotEmpty(),
-          onClick = {
-            if (searchExpanded && searchQuery.isNotEmpty()) {
-              onSearchChange("")
-              searchExpanded = false
-            } else {
-              searchExpanded = !searchExpanded
-            }
-          },
-          modifier = Modifier.testTag("console_search_toggle"),
-        )
-        IconButton(
-          onClick = onToggleAutoScroll,
-          modifier = Modifier.testTag("console_autoscroll_button"),
-        ) {
-          Icon(
-            imageVector = AppIcons.SkipDown,
-            contentDescription = stringResource(R.string.console_auto_scroll),
-            tint =
-              if (autoScrollEnabled) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(dimens.iconSM + 2.dp),
-          )
-        }
-        IconButton(
-          onClick = onTogglePause,
-          modifier = Modifier.testTag("console_pause_button"),
-        ) {
-          Icon(
-            imageVector = if (isPaused) AppIcons.Play else AppIcons.Pause,
-            contentDescription =
-              stringResource(if (isPaused) R.string.console_resume else R.string.console_pause),
-            tint =
-              if (isPaused) logColors.warnBadge
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(dimens.iconMD),
-          )
-        }
-        IconButton(
-          onClick = onCopyAll,
-          enabled = filteredLogs.isNotEmpty(),
-          modifier = Modifier.testTag("console_copy_all_button"),
-        ) {
-          Icon(
-            imageVector = AppIcons.FileCopy,
-            contentDescription = stringResource(R.string.console_copy_all),
-            modifier = Modifier.size(dimens.iconSM + 1.dp),
-          )
-        }
         IconButton(
           onClick = onClearLogs,
           enabled = logs.isNotEmpty(),
@@ -180,9 +150,105 @@ fun ConsoleModule(
           Icon(
             imageVector = AppIcons.DeleteBin,
             contentDescription = stringResource(R.string.console_clear),
-            modifier = Modifier.size(dimens.iconSM + 2.dp),
+            tint =
+              if (logs.isNotEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+              else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+            modifier = Modifier.size(dimens.iconMD),
           )
         }
+
+        Box {
+          IconButton(
+            onClick = { optionsMenuOpen = true },
+            modifier = Modifier.testTag("console_more_button"),
+          ) {
+            Icon(
+              imageVector = AppIcons.More2,
+              contentDescription = stringResource(R.string.cd_more_options),
+              tint =
+                if (isPaused || searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(dimens.iconMD),
+            )
+          }
+          DropdownMenu(
+            expanded = optionsMenuOpen,
+            onDismissRequest = { optionsMenuOpen = false },
+          ) {
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.console_search_hint)) },
+              leadingIcon = { Icon(AppIcons.Search, null, Modifier.size(dimens.iconSM)) },
+              onClick = {
+                optionsMenuOpen = false
+                searchExpanded = !searchExpanded
+              },
+              modifier = Modifier.testTag("console_search_toggle"),
+            )
+            DropdownMenuItem(
+              text = {
+                Text(stringResource(if (isPaused) R.string.console_resume else R.string.console_pause))
+              },
+              leadingIcon = {
+                Icon(
+                  if (isPaused) AppIcons.Play else AppIcons.Pause,
+                  null,
+                  tint = if (isPaused) logColors.warnBadge else MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.size(dimens.iconSM),
+                )
+              },
+              onClick = {
+                optionsMenuOpen = false
+                onTogglePause()
+              },
+              modifier = Modifier.testTag("console_pause_button"),
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.console_auto_scroll)) },
+              leadingIcon = {
+                Icon(
+                  AppIcons.SkipDown,
+                  null,
+                  tint = if (autoScrollEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.size(dimens.iconSM),
+                )
+              },
+              trailingIcon =
+                if (autoScrollEnabled) {
+                  { Icon(AppIcons.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(dimens.iconSM)) }
+                } else null,
+              onClick = {
+                optionsMenuOpen = false
+                onToggleAutoScroll()
+              },
+              modifier = Modifier.testTag("console_autoscroll_button"),
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.console_copy_all)) },
+              leadingIcon = { Icon(AppIcons.FileCopy, null, Modifier.size(dimens.iconSM)) },
+              enabled = filteredLogs.isNotEmpty(),
+              onClick = {
+                optionsMenuOpen = false
+                onCopyAll()
+              },
+              modifier = Modifier.testTag("console_copy_all_button"),
+            )
+          }
+        }
+      }
+
+      AnimatedVisibility(
+        visible = searchExpanded || searchQuery.isNotEmpty(),
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+      ) {
+        InspectorSearchBox(
+          query = searchQuery,
+          placeholder = stringResource(R.string.console_search_hint),
+          onQueryChange = onSearchChange,
+          inputTestTag = "console_search_input",
+          clearTestTag = "console_search_clear",
+          modifier = Modifier.padding(horizontal = dimens.spaceMD, vertical = 4.dp),
+        )
       }
 
       AnimatedVisibility(visible = isPaused) {
@@ -190,7 +256,7 @@ fun ConsoleModule(
           modifier = Modifier
             .fillMaxWidth()
             .background(logColors.warnRowBg)
-            .padding(horizontal = dimens.spaceMD, vertical = 5.dp),
+            .padding(horizontal = dimens.spaceMD, vertical = 4.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(dimens.spaceSM),
         ) {
@@ -202,19 +268,7 @@ fun ConsoleModule(
         }
       }
 
-      ConsoleFilterBar(
-        searchQuery = searchQuery,
-        searchExpanded = searchExpanded,
-        selectedLevels = selectedLevels,
-        levelCounts = levelCounts,
-        totalCount = logs.size,
-        onSearchChange = onSearchChange,
-        onToggleLevel = onToggleLevel,
-        onClearLevels = onClearLevels,
-        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-      )
-
-      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
+      HorizontalDivider(thickness = dimens.borderThin, color = logColors.dividerSubtle)
 
       when {
         logs.isEmpty() -> {

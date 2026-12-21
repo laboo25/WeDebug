@@ -4,15 +4,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,15 +41,14 @@ import com.example.core.model.SelectorQueryState
 import com.example.core.model.ViewportPreset
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.InspectorPillChip
-import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
 
 /**
- * Streamlined Elements / Viewport Inspector with compact single-strip action controls
- * (Picker, Outlines, Refresh), full-width pill sub-tabs, and maximum space for DOM inspection.
+ * Minimal Elements / Viewport Inspector matching the clean reference layout:
+ * ONE calm sub-tab row (`Overview  Tree  Inspect  Meta  HTML` + `Picker` + `⋮`).
  */
 @Composable
 fun ElementsModule(
@@ -79,40 +84,42 @@ fun ElementsModule(
 ) {
   val dimens = WeDebugStyle.dimens
   val logColors = WeDebugStyle.logColors
+  var optionsMenuOpen by remember { mutableStateOf(false) }
 
   Surface(
     modifier = modifier.fillMaxSize(),
-    color = logColors.consoleBackground,
+    color = MaterialTheme.colorScheme.surface,
   ) {
     Column(
       modifier = Modifier
         .fillMaxSize()
         .windowInsetsPadding(bottomSafeWindowInsets()),
     ) {
-      // Compact action strip replacing the redundant duplicate module title row
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface)
           .padding(start = dimens.spaceSM, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        StatusBadge(
-          text =
-            if (isPickerActive) stringResource(R.string.elements_badge_picking)
-            else viewportPreset.shortLabel,
-          accentColor = MaterialTheme.colorScheme.primary,
-          showDot = isPickerActive,
-        )
-        if (elementOutlinesEnabled && !isPickerActive) {
-          StatusBadge(
-            text = stringResource(R.string.elements_badge_outlines),
-            accentColor = MaterialTheme.colorScheme.primary,
-            outlined = true,
-            modifier = Modifier.padding(start = 6.dp),
-          )
+        Row(
+          modifier = Modifier
+            .weight(1f)
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          ElementsSubTab.entries.forEach { tab ->
+            InspectorPillChip(
+              label = tab.label,
+              selected = activeTab == tab,
+              accentColor = MaterialTheme.colorScheme.primary,
+              showDot = tab == ElementsSubTab.INSPECT && selectedElement != null,
+              onClick = { onSelectTab(tab) },
+              modifier = Modifier.testTag("elements_subtab_${tab.name.lowercase()}"),
+            )
+          }
         }
-        Spacer(modifier = Modifier.weight(1f))
+
         IconButton(
           onClick = onTogglePicker,
           enabled = javascriptEnabled,
@@ -127,31 +134,57 @@ fun ElementsModule(
             modifier = Modifier.size(dimens.iconMD),
           )
         }
-        IconButton(
-          onClick = onToggleOutlines,
-          enabled = javascriptEnabled,
-          modifier = Modifier.testTag("elements_outlines_header_button"),
-        ) {
-          Icon(
-            imageVector = AppIcons.Shape,
-            contentDescription = stringResource(R.string.elements_toggle_outlines),
-            tint =
-              if (elementOutlinesEnabled) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(dimens.iconMD),
-          )
-        }
-        IconButton(
-          onClick = onRefresh,
-          enabled = javascriptEnabled,
-          modifier = Modifier.testTag("elements_refresh_button"),
-        ) {
-          Icon(
-            imageVector = AppIcons.Refresh,
-            contentDescription = stringResource(R.string.elements_refresh),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(dimens.iconMD),
-          )
+
+        Box {
+          IconButton(
+            onClick = { optionsMenuOpen = true },
+            modifier = Modifier.testTag("elements_more_button"),
+          ) {
+            Icon(
+              imageVector = AppIcons.More2,
+              contentDescription = stringResource(R.string.cd_more_options),
+              tint =
+                if (elementOutlinesEnabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(dimens.iconMD),
+            )
+          }
+          DropdownMenu(
+            expanded = optionsMenuOpen,
+            onDismissRequest = { optionsMenuOpen = false },
+          ) {
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.elements_outlines_title)) },
+              leadingIcon = {
+                Icon(
+                  AppIcons.Shape,
+                  null,
+                  tint = if (elementOutlinesEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.size(dimens.iconSM),
+                )
+              },
+              trailingIcon =
+                if (elementOutlinesEnabled) {
+                  { Icon(AppIcons.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(dimens.iconSM)) }
+                } else null,
+              enabled = javascriptEnabled,
+              onClick = {
+                optionsMenuOpen = false
+                onToggleOutlines()
+              },
+              modifier = Modifier.testTag("elements_outlines_header_button"),
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.elements_refresh)) },
+              leadingIcon = { Icon(AppIcons.Refresh, null, Modifier.size(dimens.iconSM)) },
+              enabled = javascriptEnabled,
+              onClick = {
+                optionsMenuOpen = false
+                onRefresh()
+              },
+              modifier = Modifier.testTag("elements_refresh_button"),
+            )
+          }
         }
       }
 
@@ -167,40 +200,11 @@ fun ElementsModule(
           modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = dimens.spaceMD, vertical = 5.dp),
+            .padding(horizontal = dimens.spaceMD, vertical = 4.dp),
         )
       }
 
-      // Full-width compact sub-tab pills
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface)
-          .horizontalScroll(rememberScrollState())
-          .padding(horizontal = dimens.spaceSM),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        ElementsSubTab.entries.forEach { tab ->
-          val count =
-            when (tab) {
-              ElementsSubTab.TREE -> snapshot.domTree.size.takeIf { it > 0 }
-              ElementsSubTab.META -> snapshot.metaTags.size.takeIf { it > 0 }
-              else -> null
-            }
-          InspectorPillChip(
-            label = tab.label,
-            count = count,
-            selected = activeTab == tab,
-            accentColor = MaterialTheme.colorScheme.primary,
-            showDot = tab == ElementsSubTab.INSPECT && selectedElement != null,
-            onClick = { onSelectTab(tab) },
-            modifier = Modifier.testTag("elements_subtab_${tab.name.lowercase()}"),
-          )
-        }
-      }
-
-      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
+      HorizontalDivider(thickness = dimens.borderThin, color = logColors.dividerSubtle)
 
       when {
         !javascriptEnabled && activeTab != ElementsSubTab.OVERVIEW -> {

@@ -186,20 +186,20 @@ fun InspectorPillChip(
   val dimens = WeDebugStyle.dimens
   val containerColor by animateColorAsState(
     targetValue =
-      if (selected) accentColor.copy(alpha = 0.16f)
-      else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+      if (selected) accentColor.copy(alpha = 0.14f)
+      else Color.Transparent,
     label = "pill_bg_$label",
   )
   val borderColor by animateColorAsState(
     targetValue =
-      if (selected) accentColor.copy(alpha = 0.6f)
-      else Color.Transparent,
+      if (selected) accentColor
+      else MaterialTheme.colorScheme.outlineVariant,
     label = "pill_border_$label",
   )
   val textColor =
     when {
       selected -> accentColor
-      dimWhenZero && count == 0 -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f)
+      dimWhenZero && count == 0 -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
       else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -207,17 +207,16 @@ fun InspectorPillChip(
     modifier = modifier
       .minimumInteractiveComponentSize()
       .clip(RoundedCornerShape(dimens.radiusPill))
-      .background(containerColor)
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Surface(
       shape = RoundedCornerShape(dimens.radiusPill),
-      color = Color.Transparent,
-      border = if (selected) BorderStroke(dimens.borderThin, borderColor) else null,
+      color = containerColor,
+      border = BorderStroke(dimens.borderThin, borderColor),
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
       ) {
@@ -226,7 +225,7 @@ fun InspectorPillChip(
             modifier = Modifier
               .size(5.dp)
               .background(
-                color = if (dimWhenZero && count == 0 && !selected) accentColor.copy(alpha = 0.4f) else accentColor,
+                color = if (dimWhenZero && count == 0 && !selected) accentColor.copy(alpha = 0.45f) else accentColor,
                 shape = CircleShape,
               ),
           )
@@ -237,13 +236,11 @@ fun InspectorPillChip(
           color = textColor,
           maxLines = 1,
         )
-        if (count != null) {
+        if (count != null && count > 0) {
           Text(
             text = count.toString(),
             style = LogMonoStyles.badge,
-            color =
-              if (selected) accentColor
-              else textColor.copy(alpha = 0.78f),
+            color = if (selected) accentColor else textColor.copy(alpha = 0.72f),
             maxLines = 1,
           )
         }

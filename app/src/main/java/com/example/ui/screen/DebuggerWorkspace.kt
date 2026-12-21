@@ -3,8 +3,10 @@ package com.example.ui.screen
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,11 +15,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -31,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.ConsoleLogEntry
 import com.example.core.model.DebuggerUiState
@@ -45,12 +52,15 @@ import com.example.modules.network.NetworkModule
 import com.example.modules.storage.StorageModule
 import com.example.ui.components.FloatingInspectorOverlay
 import com.example.ui.components.InspectorModuleTabs
+import com.example.ui.components.InspectorPanelHeader
 import com.example.ui.state.DebuggerViewModel
+import com.example.ui.theme.AppIcons
 import com.example.ui.theme.WeDebugStyle
+import com.example.ui.theme.bottomSafeWindowInsets
 
 /**
- * Adaptive browser + inspector workspace supporting both Split Screen (vertical/horizontal)
- * and draggable/resizable Float overlay while preserving the live WebView instance across modes.
+ * Adaptive browser + inspector workspace with the clean rounded-top panel header in both
+ * Split Screen and native Material 3 ModalBottomSheet Float modes.
  */
 @Composable
 fun DebuggerWorkspace(
@@ -272,14 +282,25 @@ fun DebuggerWorkspace(
       isPanelOpen = uiState.isFloatingPanelOpen,
       errorCount = totalErrorCount,
       warnCount = totalWarnCount,
+      inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+      layoutMode = uiState.layoutMode,
+      isExpanded = isExpanded,
       onExpand = { viewModel.setFloatingPanelOpen(true) },
       onMinimize = { viewModel.setFloatingPanelOpen(false) },
-      onDockToSplit = { viewModel.setInspectorDisplayMode(InspectorDisplayMode.SPLIT) },
+      onSelectPanelLayout = viewModel::selectPanelLayout,
       webContent = webContent,
       inspectorContent = consoleContent,
       modifier = modifier,
     )
     return
+  }
+
+  val onChevronToggle: () -> Unit = {
+    if (uiState.layoutMode == SplitLayoutMode.CONSOLE_ONLY) {
+      viewModel.selectPanelLayout(InspectorDisplayMode.SPLIT, SplitLayoutMode.SPLIT)
+    } else {
+      viewModel.selectPanelLayout(InspectorDisplayMode.SPLIT, SplitLayoutMode.CONSOLE_ONLY)
+    }
   }
 
   if (isExpanded) {
@@ -291,7 +312,7 @@ fun DebuggerWorkspace(
           modifier = Modifier
             .width(dimens.dragHandleThickness)
             .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.background)
             .semantics { contentDescription = dragDesc }
             .pointerInput(totalPx) {
               detectDragGestures(
@@ -305,7 +326,6 @@ fun DebuggerWorkspace(
             .testTag("split_drag_handle_horizontal"),
           contentAlignment = Alignment.Center,
         ) {
-          VerticalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
           Box(
             modifier = Modifier
               .width(dimens.dragHandlePillHeight)
@@ -313,48 +333,126 @@ fun DebuggerWorkspace(
               .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(dimens.radiusPill)),
           )
         }
-        consoleContent(Modifier.weight(1f - uiState.splitRatio).fillMaxHeight())
+        Surface(
+          modifier = Modifier
+            .weight(1f - uiState.splitRatio)
+            .fillMaxHeight(),
+          shape = RoundedCornerShape(topStart = 22.dp),
+          color = MaterialTheme.colorScheme.surface,
+          border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+          Column(modifier = Modifier.fillMaxSize()) {
+            InspectorPanelHeader(
+              inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+              layoutMode = uiState.layoutMode,
+              isExpanded = true,
+              isSheetMode = false,
+              onSelectPanelLayout = viewModel::selectPanelLayout,
+              onChevronClick = onChevronToggle,
+            )
+            consoleContent(Modifier.weight(1f).fillMaxWidth())
+          }
+        }
       }
     }
   } else {
     when (uiState.layoutMode) {
-      SplitLayoutMode.WEB_ONLY -> webContent(modifier.fillMaxSize())
-      SplitLayoutMode.CONSOLE_ONLY -> consoleContent(modifier.fillMaxSize())
+      SplitLayoutMode.WEB_ONLY -> {
+        Box(modifier = modifier.fillMaxSize()) {
+          webContent(Modifier.fillMaxSize())
+          Surface(
+            onClick = { viewModel.selectPanelLayout(InspectorDisplayMode.SPLIT, SplitLayoutMode.SPLIT) },
+            modifier = Modifier
+              .align(Alignment.BottomEnd)
+              .windowInsetsPadding(bottomSafeWindowInsets())
+              .padding(end = dimens.spaceMD, bottom = dimens.spaceMD)
+              .testTag("reopen_panel_button"),
+            shape = RoundedCornerShape(dimens.radiusPill),
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shadowElevation = 6.dp,
+          ) {
+            Row(
+              modifier = Modifier
+                .height(38.dp)
+                .padding(horizontal = 14.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = AppIcons.ArrowUpS,
+                contentDescription = stringResource(R.string.cd_layout_mode),
+                modifier = Modifier.size(dimens.iconMD),
+              )
+              Text(
+                text = stringResource(R.string.layout_console),
+                style = MaterialTheme.typography.labelLarge,
+              )
+            }
+          }
+        }
+      }
+      SplitLayoutMode.CONSOLE_ONLY -> {
+        Surface(
+          modifier = modifier.fillMaxSize(),
+          shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+          color = MaterialTheme.colorScheme.surface,
+          border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+          Column(modifier = Modifier.fillMaxSize()) {
+            InspectorPanelHeader(
+              inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+              layoutMode = uiState.layoutMode,
+              isExpanded = false,
+              isSheetMode = false,
+              onSelectPanelLayout = viewModel::selectPanelLayout,
+              onChevronClick = onChevronToggle,
+            )
+            consoleContent(Modifier.weight(1f).fillMaxWidth())
+          }
+        }
+      }
       SplitLayoutMode.SPLIT -> {
-        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        BoxWithConstraints(
+          modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        ) {
           val totalPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
           Column(modifier = Modifier.fillMaxSize()) {
             webContent(Modifier.weight(uiState.splitRatio).fillMaxWidth())
-            Box(
+            Surface(
               modifier = Modifier
-                .fillMaxWidth()
-                .height(dimens.dragHandleThickness)
-                .background(MaterialTheme.colorScheme.surface)
-                .semantics { contentDescription = dragDesc }
-                .pointerInput(totalPx) {
-                  detectDragGestures(
-                    onDragEnd = { viewModel.persistSplitRatio() },
-                    onDragCancel = { viewModel.persistSplitRatio() },
-                  ) { change, dragAmount ->
-                    change.consume()
-                    viewModel.updateSplitRatio(dragAmount.y / totalPx)
-                  }
-                }
-                .testTag("split_drag_handle_vertical"),
-              contentAlignment = Alignment.Center,
+                .weight(1f - uiState.splitRatio)
+                .fillMaxWidth(),
+              shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+              color = MaterialTheme.colorScheme.surface,
+              border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
             ) {
-              HorizontalDivider(
-                thickness = dimens.borderThin,
-                color = MaterialTheme.colorScheme.outlineVariant,
-              )
-              Box(
-                modifier = Modifier
-                  .width(dimens.dragHandlePillWidth)
-                  .height(dimens.dragHandlePillHeight)
-                  .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(dimens.radiusPill)),
-              )
+              Column(modifier = Modifier.fillMaxSize()) {
+                InspectorPanelHeader(
+                  inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+                  layoutMode = uiState.layoutMode,
+                  isExpanded = false,
+                  isSheetMode = false,
+                  onSelectPanelLayout = viewModel::selectPanelLayout,
+                  onChevronClick = onChevronToggle,
+                  modifier = Modifier
+                    .semantics { contentDescription = dragDesc }
+                    .pointerInput(totalPx) {
+                      detectDragGestures(
+                        onDragEnd = { viewModel.persistSplitRatio() },
+                        onDragCancel = { viewModel.persistSplitRatio() },
+                      ) { change, dragAmount ->
+                        change.consume()
+                        viewModel.updateSplitRatio(dragAmount.y / totalPx)
+                      }
+                    }
+                    .testTag("split_drag_handle_vertical"),
+                )
+                consoleContent(Modifier.weight(1f).fillMaxWidth())
+              }
             }
-            consoleContent(Modifier.weight(1f - uiState.splitRatio).fillMaxWidth())
           }
         }
       }

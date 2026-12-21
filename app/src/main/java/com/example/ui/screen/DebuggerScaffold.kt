@@ -38,10 +38,9 @@ import com.example.modules.network.NetworkHookScript
 import com.example.modules.presets.PresetsHomeScreen
 import com.example.modules.settings.SettingsSheet
 import com.example.modules.storage.StorageItemSheet
-import com.example.ui.components.AddressBar
 import com.example.ui.components.BrowserStatusStrip
-import com.example.ui.components.BrowserToolbar
 import com.example.ui.components.LogDetailSheet
+import com.example.ui.components.SessionTopBar
 import com.example.ui.state.DebuggerViewModel
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
@@ -129,64 +128,41 @@ fun DebuggerScaffold(
         )
       } else {
         Column(modifier = Modifier.fillMaxSize()) {
-          Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .windowInsetsPadding(topBarWindowInsets()),
           ) {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(topBarWindowInsets()),
-            ) {
-              AddressBar(
-                value = uiState.addressInput,
-                activeUrl = activeUrl,
-                loadState = uiState.loadState,
-                isError = uiState.urlInputError,
-                onValueChange = viewModel::onAddressInputChanged,
-                onSubmit = viewModel::submitAddressInput,
-                modifier = Modifier.padding(
-                  start = dimens.spaceMD - 4.dp,
-                  end = dimens.spaceMD - 4.dp,
-                  top = dimens.spaceXS,
-                ),
-              )
-              BrowserToolbar(
-                isOnHomeScreen = false,
-                canGoBack = uiState.canGoBack,
-                canGoForward = uiState.canGoForward,
-                loadState = uiState.loadState,
-                desktopMode = uiState.settings.desktopMode,
-                disableCache = uiState.settings.disableCache,
-                inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
-                layoutMode = uiState.layoutMode,
-                isExpanded = isExpanded,
-                onBack = viewModel::goBack,
-                onForward = viewModel::goForward,
-                onReloadOrStop = viewModel::reloadOrStop,
-                onHardReload = { viewModel.hardReload(hardReloadDoneLabel) },
-                onHome = viewModel::navigateHome,
-                onToggleDesktop = viewModel::toggleDesktopMode,
-                onToggleDisableCache = viewModel::toggleDisableCache,
-                onSelectPanelLayout = viewModel::selectPanelLayout,
-                onOpenSettings = { viewModel.setSettingsOpen(true) },
-              )
-              BrowserStatusStrip(
-                errorCount = totalErrorCount,
-                warnCount = totalWarnCount,
-                disableCache = uiState.settings.disableCache,
-                viewportPreset = uiState.viewportPreset,
-                elementOutlinesEnabled = uiState.elementOutlinesEnabled,
-                onBadgeClick = viewModel::openConsoleForLevel,
-                onToggleCache = viewModel::toggleDisableCache,
-                onResetViewport = { viewModel.selectViewportPreset(ViewportPreset.RESPONSIVE) },
-                onToggleOutlines = { viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel) },
-              )
-              HorizontalDivider(
-                thickness = dimens.borderThin,
-                color = MaterialTheme.colorScheme.outlineVariant,
-              )
-            }
+            SessionTopBar(
+              addressInput = uiState.addressInput,
+              loadState = uiState.loadState,
+              urlInputError = uiState.urlInputError,
+              canGoBack = uiState.canGoBack,
+              canGoForward = uiState.canGoForward,
+              desktopMode = uiState.settings.desktopMode,
+              disableCache = uiState.settings.disableCache,
+              onAddressChange = viewModel::onAddressInputChanged,
+              onAddressSubmit = viewModel::submitAddressInput,
+              onBack = viewModel::goBack,
+              onForward = viewModel::goForward,
+              onReloadOrStop = viewModel::reloadOrStop,
+              onHardReload = { viewModel.hardReload(hardReloadDoneLabel) },
+              onHome = viewModel::navigateHome,
+              onToggleDesktop = viewModel::toggleDesktopMode,
+              onToggleDisableCache = viewModel::toggleDisableCache,
+              onOpenSettings = { viewModel.setSettingsOpen(true) },
+            )
+            BrowserStatusStrip(
+              errorCount = totalErrorCount,
+              warnCount = totalWarnCount,
+              disableCache = uiState.settings.disableCache,
+              viewportPreset = uiState.viewportPreset,
+              elementOutlinesEnabled = uiState.elementOutlinesEnabled,
+              onBadgeClick = viewModel::openConsoleForLevel,
+              onToggleCache = viewModel::toggleDisableCache,
+              onResetViewport = { viewModel.selectViewportPreset(ViewportPreset.RESPONSIVE) },
+              onToggleOutlines = { viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel) },
+            )
           }
 
           val copyAllHandler = {

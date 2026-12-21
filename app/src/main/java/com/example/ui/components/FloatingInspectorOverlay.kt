@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,14 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -45,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.model.InspectorDisplayMode
+import com.example.core.model.SplitLayoutMode
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
@@ -52,8 +50,8 @@ import com.example.ui.theme.bottomSafeWindowInsets
 import kotlin.math.roundToInt
 
 /**
- * Float-mode debugger backed by a native Material 3 [ModalBottomSheet] for smooth swipe-to-dismiss
- * ergonomics, paired with a compact draggable FAB bubble showing live error/warning counts.
+ * Float-mode debugger backed by a native Material 3 [ModalBottomSheet] sharing the exact
+ * [InspectorPanelHeader] chrome as Split mode, with a compact draggable FAB when minimized.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,9 +59,12 @@ fun FloatingInspectorOverlay(
   isPanelOpen: Boolean,
   errorCount: Int,
   warnCount: Int,
+  inspectorDisplayMode: InspectorDisplayMode,
+  layoutMode: SplitLayoutMode,
+  isExpanded: Boolean,
   onExpand: () -> Unit,
   onMinimize: () -> Unit,
-  onDockToSplit: () -> Unit,
+  onSelectPanelLayout: (InspectorDisplayMode, SplitLayoutMode) -> Unit,
   webContent: @Composable (Modifier) -> Unit,
   inspectorContent: @Composable (Modifier) -> Unit,
   modifier: Modifier = Modifier,
@@ -85,7 +86,6 @@ fun FloatingInspectorOverlay(
     val clampedBubbleX = bubbleOffsetX.coerceIn(-maxBubbleDragX, 0f)
     val clampedBubbleY = bubbleOffsetY.coerceIn(-maxBubbleDragY, 0f)
 
-    // Compact draggable floating pill bubble when sheet is dismissed
     if (!isPanelOpen) {
       Surface(
         onClick = onExpand,
@@ -111,8 +111,8 @@ fun FloatingInspectorOverlay(
       ) {
         Row(
           modifier = Modifier
-            .height(40.dp)
-            .padding(horizontal = 14.dp),
+            .height(38.dp)
+            .padding(horizontal = 13.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -146,7 +146,6 @@ fun FloatingInspectorOverlay(
     }
   }
 
-  // Native Material 3 ModalBottomSheet for effortless swipe-to-dismiss float debugging
   if (isPanelOpen) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -155,87 +154,21 @@ fun FloatingInspectorOverlay(
       shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
       containerColor = MaterialTheme.colorScheme.surface,
       contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-      dragHandle = {
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 10.dp, bottom = 2.dp),
-          contentAlignment = Alignment.Center,
-        ) {
-          Box(
-            modifier = Modifier
-              .width(36.dp)
-              .height(4.dp)
-              .background(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(dimens.radiusPill),
-              ),
-          )
-        }
-      },
+      dragHandle = null,
       modifier = Modifier.testTag("floating_inspector_panel"),
     ) {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .fillMaxHeight(0.72f),
+          .fillMaxHeight(0.68f),
       ) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = dimens.spaceMD, end = 2.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          Icon(
-            imageVector = AppIcons.TerminalBox,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(dimens.iconSM),
-          )
-          Text(
-            text = stringResource(R.string.float_mode_label),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          if (errorCount > 0) {
-            StatusBadge(
-              text = "$errorCount ERR",
-              accentColor = logColors.errorBadge,
-            )
-          } else if (warnCount > 0) {
-            StatusBadge(
-              text = "$warnCount WRN",
-              accentColor = logColors.warnBadge,
-            )
-          }
-          Spacer(modifier = Modifier.weight(1f))
-          IconButton(
-            onClick = onDockToSplit,
-            modifier = Modifier.testTag("floating_panel_dock_button"),
-          ) {
-            Icon(
-              imageVector = AppIcons.SplitCells,
-              contentDescription = stringResource(R.string.cd_float_dock),
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(dimens.iconMD),
-            )
-          }
-          IconButton(
-            onClick = onMinimize,
-            modifier = Modifier.testTag("floating_panel_minimize_button"),
-          ) {
-            Icon(
-              imageVector = AppIcons.Close,
-              contentDescription = stringResource(R.string.cd_float_minimize),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(dimens.iconMD),
-            )
-          }
-        }
-        HorizontalDivider(
-          thickness = dimens.borderThin,
-          color = MaterialTheme.colorScheme.outlineVariant,
+        InspectorPanelHeader(
+          inspectorDisplayMode = inspectorDisplayMode,
+          layoutMode = layoutMode,
+          isExpanded = isExpanded,
+          isSheetMode = true,
+          onSelectPanelLayout = onSelectPanelLayout,
+          onChevronClick = onMinimize,
         )
         inspectorContent(
           Modifier
