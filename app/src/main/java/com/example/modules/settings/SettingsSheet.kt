@@ -90,12 +90,13 @@ fun SettingsSheet(
       ) {
         Text(
           text = stringResource(R.string.settings_title),
-          style = MaterialTheme.typography.titleLarge,
+          style = MaterialTheme.typography.headlineMedium,
           color = MaterialTheme.colorScheme.onSurface,
         )
         StatusBadge(
           text = AppConfig.APP_TAG,
           accentColor = MaterialTheme.colorScheme.primary,
+          outlined = true,
         )
       }
 

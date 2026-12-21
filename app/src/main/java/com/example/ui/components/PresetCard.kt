@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +29,7 @@ import com.example.R
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
+import com.example.ui.theme.WeDebugTheme
 
 /**
  * Reusable interactive card for quick-connect presets, the featured sandbox launcher,
@@ -48,19 +50,25 @@ fun PresetCard(
   onRemove: (() -> Unit)? = null,
 ) {
   val dimens = WeDebugStyle.dimens
+  val hero = WeDebugTheme.hero
+  val cardShape = RoundedCornerShape(dimens.radiusXL)
   val borderColor =
-    if (isHighlighted) accentColor.copy(alpha = 0.45f)
+    if (isHighlighted) accentColor
     else MaterialTheme.colorScheme.outlineVariant
   val surfaceColor =
-    if (isHighlighted) MaterialTheme.colorScheme.primaryContainer
+    if (isHighlighted) Color.Transparent
     else MaterialTheme.colorScheme.surface
+  val tileSize = if (isHighlighted) dimens.sandboxIconTileSize else dimens.iconTileSize
+  val tileBg =
+    if (isHighlighted) MaterialTheme.colorScheme.surface
+    else MaterialTheme.colorScheme.surfaceContainerHigh
 
   Surface(
     onClick = onClick,
     modifier = modifier
       .fillMaxWidth()
       .testTag(testTag),
-    shape = if (isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.medium,
+    shape = cardShape,
     color = surfaceColor,
     border = BorderStroke(dimens.borderThin, borderColor),
   ) {
@@ -70,8 +78,10 @@ fun PresetCard(
         .then(
           if (isHighlighted) {
             Modifier.background(
-              Brush.horizontalGradient(
-                colors = listOf(accentColor.copy(alpha = 0.14f), Color.Transparent),
+              Brush.linearGradient(
+                colors = listOf(hero.sandboxStart, hero.sandboxEnd),
+                start = Offset.Zero,
+                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
               ),
             )
           } else {
@@ -79,26 +89,28 @@ fun PresetCard(
           },
         )
         .padding(
-          start = dimens.spaceMD,
-          top = dimens.spaceMD,
-          bottom = dimens.spaceMD,
-          end = if (onRemove != null) dimens.spaceXS else dimens.spaceMD,
+          start = dimens.spaceLG,
+          top = dimens.spaceMD + dimens.spaceXXS,
+          bottom = dimens.spaceMD + dimens.spaceXXS,
+          end = if (onRemove != null) dimens.spaceXS else dimens.spaceLG,
         ),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(dimens.spaceMD),
     ) {
       Surface(
-        modifier = Modifier.size(dimens.iconLG + dimens.spaceMD),
+        modifier = Modifier.size(tileSize),
         shape = RoundedCornerShape(dimens.radiusMD),
-        color = accentColor.copy(alpha = 0.14f),
-        border = BorderStroke(dimens.borderThin, accentColor.copy(alpha = 0.28f)),
+        color = tileBg,
+        border =
+          if (isHighlighted) BorderStroke(dimens.borderThin, accentColor.copy(alpha = 0.22f))
+          else null,
       ) {
         Box(contentAlignment = Alignment.Center) {
           Icon(
             imageVector = icon,
             contentDescription = null,
             tint = accentColor,
-            modifier = Modifier.size(dimens.iconMD),
+            modifier = Modifier.size(if (isHighlighted) dimens.iconLG else dimens.iconMD),
           )
         }
       }
@@ -120,7 +132,11 @@ fun PresetCard(
             modifier = Modifier.weight(1f, fill = false),
           )
           if (badgeText != null) {
-            StatusBadge(text = badgeText, accentColor = accentColor)
+            StatusBadge(
+              text = badgeText,
+              accentColor = accentColor,
+              outlined = true,
+            )
           }
         }
         Text(
@@ -134,7 +150,7 @@ fun PresetCard(
           Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -157,8 +173,8 @@ fun PresetCard(
         Icon(
           imageVector = AppIcons.ArrowRightS,
           contentDescription = null,
-          tint = accentColor.copy(alpha = if (isHighlighted) 0.9f else 0.55f),
-          modifier = Modifier.size(dimens.iconSM),
+          tint = accentColor.copy(alpha = if (isHighlighted) 0.9f else 0.6f),
+          modifier = Modifier.size(dimens.iconMD),
         )
       }
     }

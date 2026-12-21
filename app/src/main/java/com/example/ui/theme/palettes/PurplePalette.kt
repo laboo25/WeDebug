@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import com.example.R
 import com.example.ui.theme.ExtraColors
+import com.example.ui.theme.HeroColors
 import com.example.ui.theme.LogColors
 import com.example.ui.theme.OutlineLegendPalette
 import com.example.ui.theme.ThemePalette
@@ -85,6 +86,15 @@ val PurpleLogColors =
     heroOverlayEnd = Color(0x6625222E),
   )
 
+val PurpleHeroColors =
+  HeroColors(
+    gradStart = Color(0xFF332063),
+    gradEnd = Color(0xFF5A3DA6),
+    gradGlow = Color(0xFF9C7CFA),
+    sandboxStart = Color(0xFF2E2348),
+    sandboxEnd = Color(0xFF25222E),
+  )
+
 val PurpleOutlineLegend =
   OutlineLegendPalette(
     all = AccentPurple,
@@ -103,4 +113,5 @@ val PurpleThemePalette =
     extraColors = PurpleExtra,
     logColors = PurpleLogColors,
     outlineLegend = PurpleOutlineLegend,
+    heroColors = PurpleHeroColors,
   )

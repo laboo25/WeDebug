@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,24 +45,42 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.config.AppConfig
+import com.example.core.model.InspectorDisplayMode
+import com.example.core.model.PageLoadState
+import com.example.core.model.SplitLayoutMode
 import com.example.core.registry.PresetRegistry
 import com.example.core.util.UrlValidator
+import com.example.ui.components.AddressBar
+import com.example.ui.components.BrowserToolbar
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.PresetCard
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.WeDebugStyle
-import com.example.ui.theme.WeDebugTheme
 import com.example.ui.theme.bottomSafeWindowInsets
+import com.example.ui.theme.horizontalSafeWindowInsets
 
 /**
- * Clean, minimalist start screen with WeDebug wordmark header, built-in sandbox launcher,
- * and collapsible Recent Sessions (deduplicated).
+ * WeDebug Home screen following the Design Spec: edge-to-edge gradient hero, overlapping
+ * elevated address bar, compact toolbar, tinted sandbox card, and collapsible recent sessions.
  */
 @Composable
 fun PresetsHomeScreen(
+  addressInput: String,
+  loadState: PageLoadState,
+  urlInputError: Boolean,
+  desktopMode: Boolean,
+  disableCache: Boolean,
+  inspectorDisplayMode: InspectorDisplayMode,
+  layoutMode: SplitLayoutMode,
+  isExpanded: Boolean,
   recentUrls: List<String>,
+  onAddressChange: (String) -> Unit,
+  onAddressSubmit: () -> Unit,
+  onToggleDesktop: () -> Unit,
+  onToggleDisableCache: () -> Unit,
+  onSelectPanelLayout: (InspectorDisplayMode, SplitLayoutMode) -> Unit,
+  onOpenSettings: () -> Unit,
   onOpenUrl: (String) -> Unit,
   onRemoveRecent: (String) -> Unit,
   onClearRecent: () -> Unit,
@@ -78,54 +97,69 @@ fun PresetsHomeScreen(
       recentUrls.distinctBy { it.trim().trimEnd('/').lowercase() }
     }
 
-  Box(
+  Column(
     modifier = modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background),
-    contentAlignment = Alignment.TopCenter,
+      .background(MaterialTheme.colorScheme.background)
+      .verticalScroll(rememberScrollState()),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Column(
-      modifier = Modifier
-        .widthIn(max = dimens.maxContentWidth)
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = dimens.spaceLG, vertical = dimens.spaceMD),
-      verticalArrangement = Arrangement.spacedBy(dimens.spaceLG),
+    // Full-bleed hero with overlapping elevated address bar (100% inside parent bounds)
+    Box(
+      modifier = Modifier.fillMaxWidth(),
+      contentAlignment = Alignment.TopCenter,
     ) {
-      // Minimalist Wordmark Header
-      Column(
+      HomeHeroHeader(modifier = Modifier.padding(bottom = 30.dp))
+      Box(
         modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .windowInsetsPadding(horizontalSafeWindowInsets())
+          .widthIn(max = dimens.maxContentWidth)
           .fillMaxWidth()
-          .padding(top = dimens.spaceXS),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          .padding(horizontal = dimens.spaceLG - 4.dp),
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(dimens.spaceSM),
-        ) {
-          Text(
-            text = AppConfig.APP_NAME,
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-          Surface(
-            shape = MaterialTheme.shapes.extraSmall,
-            color = MaterialTheme.colorScheme.primaryContainer,
-          ) {
-            Text(
-              text = AppConfig.APP_TAG,
-              style = WeDebugTheme.mono.chip,
-              color = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.padding(horizontal = dimens.spaceSM, vertical = 3.dp),
-            )
-          }
-        }
-        Text(
-          text = stringResource(R.string.app_tagline),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AddressBar(
+          value = addressInput,
+          activeUrl = null,
+          loadState = loadState,
+          isError = urlInputError,
+          onValueChange = onAddressChange,
+          onSubmit = onAddressSubmit,
+          elevated = true,
         )
       }
+    }
+
+    Column(
+      modifier = Modifier
+        .windowInsetsPadding(horizontalSafeWindowInsets())
+        .widthIn(max = dimens.maxContentWidth)
+        .fillMaxWidth()
+        .padding(horizontal = dimens.spaceLG)
+        .padding(top = dimens.spaceSM, bottom = dimens.spaceXL),
+      verticalArrangement = Arrangement.spacedBy(dimens.spaceXL),
+    ) {
+      // Compact Home Toolbar (Home + Settings)
+      BrowserToolbar(
+        isOnHomeScreen = true,
+        canGoBack = false,
+        canGoForward = false,
+        loadState = loadState,
+        desktopMode = desktopMode,
+        disableCache = disableCache,
+        inspectorDisplayMode = inspectorDisplayMode,
+        layoutMode = layoutMode,
+        isExpanded = isExpanded,
+        onBack = {},
+        onForward = {},
+        onReloadOrStop = {},
+        onHardReload = {},
+        onHome = {},
+        onToggleDesktop = onToggleDesktop,
+        onToggleDisableCache = onToggleDisableCache,
+        onSelectPanelLayout = onSelectPanelLayout,
+        onOpenSettings = onOpenSettings,
+      )
 
       // Built-in Console Sandbox Launcher
       PresetCard(
@@ -150,7 +184,7 @@ fun PresetsHomeScreen(
           Row(
             modifier = Modifier
               .weight(1f)
-              .clip(MaterialTheme.shapes.small)
+              .clip(RoundedCornerShape(dimens.radiusMD))
               .clickable { recentExpanded = !recentExpanded }
               .heightIn(min = dimens.minTouchTarget)
               .padding(horizontal = dimens.spaceXS)
@@ -177,6 +211,7 @@ fun PresetsHomeScreen(
                 StatusBadge(
                   text = uniqueRecentUrls.size.toString(),
                   accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 )
               }
             }
@@ -216,7 +251,7 @@ fun PresetsHomeScreen(
           if (uniqueRecentUrls.isEmpty()) {
             Surface(
               modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(dimens.radiusLG),
+              shape = RoundedCornerShape(dimens.radiusXL),
               color = MaterialTheme.colorScheme.surface,
               border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
             ) {
@@ -248,7 +283,7 @@ fun PresetsHomeScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(dimens.spaceLG))
+      Spacer(modifier = Modifier.height(dimens.spaceSM))
       Spacer(modifier = Modifier.windowInsetsBottomHeight(bottomSafeWindowInsets()))
     }
   }

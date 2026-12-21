@@ -24,15 +24,19 @@ import com.example.ui.theme.palettes.DarkThemePalette
 
 private val LocalActivePalette = staticCompositionLocalOf<ThemePalette> { DarkThemePalette }
 private val LocalExtraColors = staticCompositionLocalOf { DarkThemePalette.extraColors }
+private val LocalHeroColors = staticCompositionLocalOf { DarkThemePalette.heroColors }
 private val LocalMono = staticCompositionLocalOf { AppMono }
 val LocalLogColors = staticCompositionLocalOf { DarkThemePalette.logColors }
 val LocalOutlineLegend = staticCompositionLocalOf { DarkThemePalette.outlineLegend }
 val LocalAppDimens = staticCompositionLocalOf { DefaultAppDimens }
 
-/** Access theme extras: WeDebugTheme.palette, WeDebugTheme.extra.warn, WeDebugTheme.mono.log */
+/** Access theme extras: WeDebugTheme.palette, WeDebugTheme.hero, WeDebugTheme.extra.warn, WeDebugTheme.mono.log */
 object WeDebugTheme {
   val palette: ThemePalette
     @Composable @ReadOnlyComposable get() = LocalActivePalette.current
+
+  val hero: HeroColors
+    @Composable @ReadOnlyComposable get() = LocalHeroColors.current
 
   val extra: ExtraColors
     @Composable @ReadOnlyComposable get() = LocalExtraColors.current
@@ -45,6 +49,9 @@ object WeDebugTheme {
 object WeDebugStyle {
   val logColors: LogColors
     @Composable @ReadOnlyComposable get() = LocalLogColors.current
+
+  val heroColors: HeroColors
+    @Composable @ReadOnlyComposable get() = LocalHeroColors.current
 
   val outlineLegend: OutlineLegendPalette
     @Composable @ReadOnlyComposable get() = LocalOutlineLegend.current
@@ -105,6 +112,7 @@ fun WeDebugTheme(
 
   CompositionLocalProvider(
     LocalActivePalette provides palette,
+    LocalHeroColors provides palette.heroColors,
     LocalExtraColors provides palette.extraColors,
     LocalMono provides AppMono,
     LocalLogColors provides palette.logColors,

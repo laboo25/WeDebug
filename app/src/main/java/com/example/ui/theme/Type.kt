@@ -27,21 +27,22 @@ val JetBrainsMono =
 
 val AppTypography =
   Typography(
-    // "WeDebug" wordmark
+    // "WeDebug" hero wordmark
     headlineLarge =
       TextStyle(
         fontFamily = Jakarta,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 33.sp,
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
         letterSpacing = (-0.03).em,
       ),
+    // Settings title
     headlineMedium =
       TextStyle(
         fontFamily = Jakarta,
         fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
         letterSpacing = (-0.02).em,
       ),
     titleLarge =
@@ -60,13 +61,13 @@ val AppTypography =
         fontSize = 15.sp,
         lineHeight = 22.sp,
       ),
-    // Row names, sandbox title
+    // Card titles, sandbox title
     titleSmall =
       TextStyle(
         fontFamily = Jakarta,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
+        fontSize = 17.sp,
+        lineHeight = 23.sp,
       ),
     bodyLarge =
       TextStyle(

@@ -103,51 +103,74 @@ fun DebuggerScaffold(
         .padding(innerPadding),
     ) {
       val isExpanded = maxWidth >= AppConfig.EXPANDED_BREAKPOINT_DP.dp
+      val activeUrl = uiState.activeUrl
 
-      Column(modifier = Modifier.fillMaxSize()) {
-        Surface(
-          color = MaterialTheme.colorScheme.surface,
-          tonalElevation = 1.dp,
-        ) {
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .windowInsetsPadding(topBarWindowInsets()),
+      if (activeUrl == null) {
+        PresetsHomeScreen(
+          addressInput = uiState.addressInput,
+          loadState = uiState.loadState,
+          urlInputError = uiState.urlInputError,
+          desktopMode = uiState.settings.desktopMode,
+          disableCache = uiState.settings.disableCache,
+          inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+          layoutMode = uiState.layoutMode,
+          isExpanded = isExpanded,
+          recentUrls = uiState.recentUrls,
+          onAddressChange = viewModel::onAddressInputChanged,
+          onAddressSubmit = viewModel::submitAddressInput,
+          onToggleDesktop = viewModel::toggleDesktopMode,
+          onToggleDisableCache = viewModel::toggleDisableCache,
+          onSelectPanelLayout = viewModel::selectPanelLayout,
+          onOpenSettings = { viewModel.setSettingsOpen(true) },
+          onOpenUrl = viewModel::openUrl,
+          onRemoveRecent = viewModel::removeRecentUrl,
+          onClearRecent = { viewModel.clearRecentUrls(historyClearedLabel) },
+          modifier = Modifier.fillMaxSize(),
+        )
+      } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+          Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
           ) {
-            AddressBar(
-              value = uiState.addressInput,
-              activeUrl = uiState.activeUrl,
-              loadState = uiState.loadState,
-              isError = uiState.urlInputError,
-              onValueChange = viewModel::onAddressInputChanged,
-              onSubmit = viewModel::submitAddressInput,
-              modifier = Modifier.padding(
-                start = dimens.spaceMD,
-                end = dimens.spaceMD,
-                top = dimens.spaceSM,
-              ),
-            )
-            BrowserToolbar(
-              isOnHomeScreen = uiState.isOnHomeScreen,
-              canGoBack = uiState.canGoBack,
-              canGoForward = uiState.canGoForward,
-              loadState = uiState.loadState,
-              desktopMode = uiState.settings.desktopMode,
-              disableCache = uiState.settings.disableCache,
-              inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
-              layoutMode = uiState.layoutMode,
-              isExpanded = isExpanded,
-              onBack = viewModel::goBack,
-              onForward = viewModel::goForward,
-              onReloadOrStop = viewModel::reloadOrStop,
-              onHardReload = { viewModel.hardReload(hardReloadDoneLabel) },
-              onHome = viewModel::navigateHome,
-              onToggleDesktop = viewModel::toggleDesktopMode,
-              onToggleDisableCache = viewModel::toggleDisableCache,
-              onSelectPanelLayout = viewModel::selectPanelLayout,
-              onOpenSettings = { viewModel.setSettingsOpen(true) },
-            )
-            if (!uiState.isOnHomeScreen) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(topBarWindowInsets()),
+            ) {
+              AddressBar(
+                value = uiState.addressInput,
+                activeUrl = activeUrl,
+                loadState = uiState.loadState,
+                isError = uiState.urlInputError,
+                onValueChange = viewModel::onAddressInputChanged,
+                onSubmit = viewModel::submitAddressInput,
+                modifier = Modifier.padding(
+                  start = dimens.spaceMD - 4.dp,
+                  end = dimens.spaceMD - 4.dp,
+                  top = dimens.spaceXS,
+                ),
+              )
+              BrowserToolbar(
+                isOnHomeScreen = false,
+                canGoBack = uiState.canGoBack,
+                canGoForward = uiState.canGoForward,
+                loadState = uiState.loadState,
+                desktopMode = uiState.settings.desktopMode,
+                disableCache = uiState.settings.disableCache,
+                inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
+                layoutMode = uiState.layoutMode,
+                isExpanded = isExpanded,
+                onBack = viewModel::goBack,
+                onForward = viewModel::goForward,
+                onReloadOrStop = viewModel::reloadOrStop,
+                onHardReload = { viewModel.hardReload(hardReloadDoneLabel) },
+                onHome = viewModel::navigateHome,
+                onToggleDesktop = viewModel::toggleDesktopMode,
+                onToggleDisableCache = viewModel::toggleDisableCache,
+                onSelectPanelLayout = viewModel::selectPanelLayout,
+                onOpenSettings = { viewModel.setSettingsOpen(true) },
+              )
               BrowserStatusStrip(
                 errorCount = totalErrorCount,
                 warnCount = totalWarnCount,
@@ -159,26 +182,13 @@ fun DebuggerScaffold(
                 onResetViewport = { viewModel.selectViewportPreset(ViewportPreset.RESPONSIVE) },
                 onToggleOutlines = { viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel) },
               )
+              HorizontalDivider(
+                thickness = dimens.borderThin,
+                color = MaterialTheme.colorScheme.outlineVariant,
+              )
             }
-            HorizontalDivider(
-              thickness = dimens.borderThin,
-              color = MaterialTheme.colorScheme.outlineVariant,
-            )
           }
-        }
 
-        val activeUrl = uiState.activeUrl
-        if (activeUrl == null) {
-          PresetsHomeScreen(
-            recentUrls = uiState.recentUrls,
-            onOpenUrl = viewModel::openUrl,
-            onRemoveRecent = viewModel::removeRecentUrl,
-            onClearRecent = { viewModel.clearRecentUrls(historyClearedLabel) },
-            modifier = Modifier
-              .weight(1f)
-              .windowInsetsPadding(horizontalSafeWindowInsets()),
-          )
-        } else {
           val copyAllHandler = {
             copyTextToClipboard(context, "WeDebug Logs", LogFormatter.formatBatch(filteredLogs))
             viewModel.showStatusMessage(

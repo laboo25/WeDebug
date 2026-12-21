@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.Color
  * To add a new theme later:
  * 1. Create a file under `ui/theme/palettes/` defining a [ThemePalette].
  * 2. Register it in `ThemeRegistry.allThemes`.
- * No changes are required in `Theme.kt`, `MainActivity.kt`, or `SettingsSheet.kt`.
  */
 @Immutable
 data class ThemePalette(
@@ -21,11 +20,25 @@ data class ThemePalette(
   val extraColors: ExtraColors,
   val logColors: LogColors,
   val outlineLegend: OutlineLegendPalette,
+  val heroColors: HeroColors,
 ) {
   val previewBackground: Color get() = colorScheme.background
   val previewSurface: Color get() = colorScheme.surface
   val previewAccent: Color get() = colorScheme.primary
 }
+
+/** Gradient and hero surface tokens matching the WeDebug Design Spec. */
+@Immutable
+data class HeroColors(
+  val gradStart: Color,
+  val gradEnd: Color,
+  val gradGlow: Color,
+  val sandboxStart: Color,
+  val sandboxEnd: Color,
+  val onHero: Color = Color.White,
+  val heroChipBg: Color = Color.White.copy(alpha = 0.22f),
+  val heroRingStroke: Color = Color.White.copy(alpha = 0.24f),
+)
 
 /** Colors Material 3 has no slot for: console log levels. */
 @Immutable

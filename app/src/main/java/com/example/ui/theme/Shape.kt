@@ -6,9 +6,9 @@ import androidx.compose.ui.unit.dp
 
 val AppShapes =
   Shapes(
-    extraSmall = RoundedCornerShape(8.dp), // code pill
-    small = RoundedCornerShape(12.dp), // buttons, icon buttons, marks
-    medium = RoundedCornerShape(16.dp), // address bar
-    large = RoundedCornerShape(18.dp), // sandbox row
-    extraLarge = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), // bottom sheet
+    extraSmall = RoundedCornerShape(10.dp), // storage inputs, segmented inner button
+    small = RoundedCornerShape(13.dp), // icon tiles, toolbar buttons
+    medium = RoundedCornerShape(22.dp), // address bar, session rows
+    large = RoundedCornerShape(22.dp), // sandbox card, floating panel
+    extraLarge = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), // split panel & sheets
   )

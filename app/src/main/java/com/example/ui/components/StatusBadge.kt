@@ -28,13 +28,17 @@ fun StatusBadge(
   modifier: Modifier = Modifier,
   containerColor: Color = accentColor.copy(alpha = 0.14f),
   showDot: Boolean = false,
+  outlined: Boolean = false,
 ) {
   val dimens = WeDebugStyle.dimens
   Surface(
     modifier = modifier,
     shape = RoundedCornerShape(dimens.radiusPill),
-    color = containerColor,
-    border = BorderStroke(dimens.borderThin, accentColor.copy(alpha = 0.35f)),
+    color = if (outlined) Color.Transparent else containerColor,
+    border = BorderStroke(
+      width = dimens.borderThin,
+      color = if (outlined) accentColor else accentColor.copy(alpha = 0.35f),
+    ),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = dimens.spaceSM, vertical = dimens.spaceXXS + dimens.spaceXXS / 2),

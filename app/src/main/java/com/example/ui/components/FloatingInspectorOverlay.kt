@@ -127,10 +127,10 @@ fun FloatingInspectorOverlay(
             .width(panelWidthDp)
             .height(panelHeightDp)
             .testTag("floating_inspector_panel"),
-          shape = RoundedCornerShape(20.dp),
+          shape = RoundedCornerShape(dimens.radiusXL),
           color = MaterialTheme.colorScheme.surface,
           border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
-          shadowElevation = 12.dp,
+          shadowElevation = 14.dp,
         ) {
           Column(modifier = Modifier.fillMaxSize()) {
             // Top-Edge Height Resize Strip (tracks finger naturally for bottom-anchored panel)
