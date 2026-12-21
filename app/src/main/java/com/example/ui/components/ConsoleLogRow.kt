@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.example.core.model.ConsoleLogEntry
 import com.example.core.registry.LogLevelRegistry
 import com.example.core.util.LogFormatter
@@ -74,25 +76,36 @@ fun ConsoleLogRow(
       Column(
         modifier = Modifier
           .weight(1f)
-          .padding(horizontal = dimens.spaceSM, vertical = dimens.spaceSM),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceXXS + dimens.spaceXXS / 2),
+          .padding(horizontal = dimens.spaceMD, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Icon(
-            imageVector = meta.icon,
-            contentDescription = meta.displayName,
-            tint = visuals.badgeColor,
-            modifier = Modifier.size(dimens.iconSM - dimens.spaceXXS),
-          )
-          Text(
-            text = meta.shortTag,
-            style = LogMonoStyles.badge,
-            color = visuals.badgeColor,
-          )
+          Row(
+            modifier = Modifier
+              .background(
+                color = visuals.badgeColor.copy(alpha = 0.14f),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+              )
+              .padding(horizontal = 5.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+          ) {
+            Icon(
+              imageVector = meta.icon,
+              contentDescription = meta.displayName,
+              tint = visuals.badgeColor,
+              modifier = Modifier.size(11.dp),
+            )
+            Text(
+              text = meta.shortTag,
+              style = LogMonoStyles.badge,
+              color = visuals.badgeColor,
+            )
+          }
           Text(
             text = timeText,
             style = LogMonoStyles.logMeta,
@@ -107,7 +120,7 @@ fun ConsoleLogRow(
               overflow = TextOverflow.Ellipsis,
               modifier = Modifier
                 .weight(1f)
-                .padding(start = dimens.spaceXS),
+                .padding(start = dimens.spaceXXS),
             )
           }
         }

@@ -118,10 +118,10 @@ fun HomeHeroHeader(
         .widthIn(max = dimens.maxContentWidth)
         .fillMaxWidth()
         .padding(
-          start = 22.dp,
-          end = 22.dp,
-          top = 28.dp,
-          bottom = 68.dp,
+          start = 20.dp,
+          end = 20.dp,
+          top = 22.dp,
+          bottom = 54.dp,
         ),
       verticalArrangement = Arrangement.spacedBy(dimens.spaceSM),
     ) {

@@ -21,26 +21,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.ConsoleLogEntry
-import com.example.core.model.InspectorModuleId
 import com.example.core.model.LogLevel
-import com.example.core.registry.InspectorRegistry
 import com.example.ui.components.ConsoleFilterBar
 import com.example.ui.components.ConsoleLogRow
 import com.example.ui.components.EmptyStateView
+import com.example.ui.components.InspectorSearchToggleButton
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
-import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.LogMonoStyles
+import com.example.ui.theme.WeDebugStyle
 
 /**
- * Registered Console Inspector module displaying live Android WebView console.* messages with
- * filtering, search, pause/resume buffering, auto-scroll, copy-all, and clear controls.
+ * Registered Console Inspector module with a single compact action strip (no redundant header),
+ * collapsible search, semantic level pills, live/paused buffering, and quick-snippet JS REPL.
  */
 @Composable
 fun ConsoleModule(
@@ -74,7 +78,7 @@ fun ConsoleModule(
   val dimens = WeDebugStyle.dimens
   val logColors = WeDebugStyle.logColors
   val listState = rememberLazyListState()
-  val descriptor = InspectorRegistry.findById(InspectorModuleId.CONSOLE)
+  var searchExpanded by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(filteredLogs.size, autoScrollEnabled, isPaused) {
     if (autoScrollEnabled && !isPaused && filteredLogs.isNotEmpty()) {
@@ -93,41 +97,43 @@ fun ConsoleModule(
     color = logColors.consoleBackground,
   ) {
     Column(modifier = Modifier.fillMaxSize()) {
-      // Module header bar
+      // Compact action strip replacing the redundant duplicate module title row
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
-          .padding(start = dimens.spaceMD, end = dimens.spaceXS),
+          .padding(start = dimens.spaceSM, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(
-          imageVector = descriptor.icon,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(dimens.iconSM),
-        )
-        Text(
-          text = descriptor.label,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(start = dimens.spaceSM, end = dimens.spaceSM),
-        )
         StatusBadge(
-          text = logs.size.toString(),
+          text = if (isPaused) "PAUSED" else "LIVE",
           accentColor = if (isPaused) logColors.warnBadge else logColors.statusActiveDot,
-          showDot = !isPaused,
+          showDot = true,
         )
         if (preserveLogs) {
           StatusBadge(
             text = "KEEP",
             accentColor = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = dimens.spaceXS),
+            outlined = true,
+            modifier = Modifier.padding(start = 6.dp),
           )
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
+        InspectorSearchToggleButton(
+          expanded = searchExpanded,
+          hasActiveQuery = searchQuery.isNotEmpty(),
+          onClick = {
+            if (searchExpanded && searchQuery.isNotEmpty()) {
+              onSearchChange("")
+              searchExpanded = false
+            } else {
+              searchExpanded = !searchExpanded
+            }
+          },
+          modifier = Modifier.testTag("console_search_toggle"),
+        )
         IconButton(
           onClick = onToggleAutoScroll,
           modifier = Modifier.testTag("console_autoscroll_button"),
@@ -138,10 +144,9 @@ fun ConsoleModule(
             tint =
               if (autoScrollEnabled) MaterialTheme.colorScheme.primary
               else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(dimens.iconSM),
+            modifier = Modifier.size(dimens.iconSM + 2.dp),
           )
         }
-
         IconButton(
           onClick = onTogglePause,
           modifier = Modifier.testTag("console_pause_button"),
@@ -156,7 +161,6 @@ fun ConsoleModule(
             modifier = Modifier.size(dimens.iconMD),
           )
         }
-
         IconButton(
           onClick = onCopyAll,
           enabled = filteredLogs.isNotEmpty(),
@@ -165,10 +169,9 @@ fun ConsoleModule(
           Icon(
             imageVector = AppIcons.FileCopy,
             contentDescription = stringResource(R.string.console_copy_all),
-            modifier = Modifier.size(dimens.iconSM),
+            modifier = Modifier.size(dimens.iconSM + 1.dp),
           )
         }
-
         IconButton(
           onClick = onClearLogs,
           enabled = logs.isNotEmpty(),
@@ -177,19 +180,17 @@ fun ConsoleModule(
           Icon(
             imageVector = AppIcons.DeleteBin,
             contentDescription = stringResource(R.string.console_clear),
-            modifier = Modifier.size(dimens.iconMD),
+            modifier = Modifier.size(dimens.iconSM + 2.dp),
           )
         }
       }
-
-      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
 
       AnimatedVisibility(visible = isPaused) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
             .background(logColors.warnRowBg)
-            .padding(horizontal = dimens.spaceMD, vertical = dimens.spaceXS),
+            .padding(horizontal = dimens.spaceMD, vertical = 5.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(dimens.spaceSM),
         ) {
@@ -203,6 +204,7 @@ fun ConsoleModule(
 
       ConsoleFilterBar(
         searchQuery = searchQuery,
+        searchExpanded = searchExpanded,
         selectedLevels = selectedLevels,
         levelCounts = levelCounts,
         totalCount = logs.size,
@@ -212,7 +214,7 @@ fun ConsoleModule(
         modifier = Modifier.background(MaterialTheme.colorScheme.surface),
       )
 
-      HorizontalDivider(thickness = dimens.borderThin, color = logColors.dividerSubtle)
+      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
 
       when {
         logs.isEmpty() -> {

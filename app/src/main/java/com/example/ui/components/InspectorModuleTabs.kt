@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,13 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.model.InspectorModuleId
 import com.example.core.registry.InspectorRegistry
+import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 
 /**
- * Reusable registry-driven segmented pill bar for switching between active Inspector modules.
+ * Equal-width Design Spec segmented tab bar for switching between Console, Network, Storage,
+ * and Elements without scrolling or double headers.
  */
 @Composable
 fun InspectorModuleTabs(
@@ -58,18 +61,16 @@ fun InspectorModuleTabs(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = dimens.spaceSM, vertical = dimens.spaceXS),
+        .padding(horizontal = dimens.spaceSM, vertical = 6.dp),
     ) {
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(dimens.radiusMD),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-        border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
       ) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(3.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -89,73 +90,76 @@ fun InspectorModuleTabs(
               label = "tab_text_${module.id.name}",
             )
 
-            val badgeText: String?
-            val showErrorDot: Boolean
-            val badgeColor =
+            val (count, hasAlert, alertColor) =
               when (module.id) {
-                InspectorModuleId.CONSOLE -> {
-                  badgeText = if (consoleCount > 0) consoleCount.toString() else null
-                  showErrorDot = consoleErrorCount > 0
-                  if (consoleErrorCount > 0) logColors.errorBadge
-                  else if (selected) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                InspectorModuleId.NETWORK -> {
-                  badgeText = if (networkCount > 0) networkCount.toString() else null
-                  showErrorDot = networkErrorCount > 0
-                  if (networkErrorCount > 0) logColors.errorBadge
-                  else if (selected) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                InspectorModuleId.STORAGE -> {
-                  badgeText = if (storageCount > 0) storageCount.toString() else null
-                  showErrorDot = false
-                  if (selected) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                InspectorModuleId.ELEMENTS -> {
-                  badgeText = if (elementsMetaCount > 0) elementsMetaCount.toString() else null
-                  showErrorDot = outlinesEnabled
-                  if (outlinesEnabled || selected) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.onSurfaceVariant
-                }
+                InspectorModuleId.CONSOLE ->
+                  Triple(consoleCount, consoleErrorCount > 0, logColors.errorBadge)
+                InspectorModuleId.NETWORK ->
+                  Triple(networkCount, networkErrorCount > 0, logColors.errorBadge)
+                InspectorModuleId.STORAGE ->
+                  Triple(storageCount, false, MaterialTheme.colorScheme.primary)
+                InspectorModuleId.ELEMENTS ->
+                  Triple(elementsMetaCount, outlinesEnabled, MaterialTheme.colorScheme.primary)
               }
 
             Surface(
-              shape = RoundedCornerShape(dimens.radiusSM + 1.dp),
+              shape = RoundedCornerShape(11.dp),
               color = pillColor,
-              shadowElevation = if (selected) 1.5.dp else 0.dp,
+              shadowElevation = if (selected) 1.dp else 0.dp,
               border =
                 if (selected) BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant)
                 else null,
               modifier = Modifier
-                .clip(RoundedCornerShape(dimens.radiusSM + 1.dp))
+                .weight(1f)
+                .clip(RoundedCornerShape(11.dp))
                 .clickable { onSelectModule(module.id) }
                 .heightIn(min = dimens.minTouchTarget)
                 .testTag("inspector_tab_${module.id.name.lowercase()}"),
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS + 1.dp),
-                modifier = Modifier.padding(horizontal = dimens.spaceMD, vertical = dimens.spaceXS + 2.dp),
+              Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
               ) {
-                Icon(
-                  imageVector = module.icon,
-                  contentDescription = null,
-                  tint = contentColor,
-                  modifier = Modifier.size(dimens.iconSM),
-                )
-                Text(
-                  text = module.label,
-                  style = MaterialTheme.typography.titleSmall,
-                  color = contentColor,
-                )
-                if (badgeText != null) {
-                  StatusBadge(
-                    text = badgeText,
-                    accentColor = badgeColor,
-                    showDot = showErrorDot,
+                Box(contentAlignment = Alignment.TopEnd) {
+                  Icon(
+                    imageVector = module.icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(17.dp),
                   )
+                  if (hasAlert) {
+                    Box(
+                      modifier = Modifier
+                        .size(6.dp)
+                        .background(alertColor, CircleShape),
+                    )
+                  }
+                }
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                  Text(
+                    text = module.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  if (count > 0) {
+                    Text(
+                      text = if (count > 99) "99+" else count.toString(),
+                      style = LogMonoStyles.badge,
+                      color =
+                        if (hasAlert) alertColor
+                        else if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                      maxLines = 1,
+                    )
+                  }
                 }
               }
             }

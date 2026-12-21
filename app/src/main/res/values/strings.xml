@@ -287,6 +287,8 @@
     <string name="cd_remove_recent">Remove recent URL</string>
     <string name="cd_close_sheet">Close</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="cd_toggle_search">Toggle search filter</string>
+    <string name="repl_snippets_toggle">Quick JS snippets</string>
     <string name="web_error_title">Could not load page</string>
     <string name="web_error_retry">Retry</string>
     <string name="web_error_open_home">Back to presets</string>

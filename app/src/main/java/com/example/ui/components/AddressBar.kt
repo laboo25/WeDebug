@@ -98,15 +98,15 @@ fun AddressBar(
   val glowColor by animateColorAsState(targetValue = targetGlowColor, label = "address_glow")
   val hasInput = value.isNotBlank()
   val barShape = RoundedCornerShape(dimens.radiusXL)
-  val outerShape = RoundedCornerShape(dimens.radiusXL + 4.dp)
-  val shadowTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+  val outerShape = RoundedCornerShape(dimens.radiusXL + 3.dp)
+  val shadowTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
 
   Column(modifier = modifier.fillMaxWidth()) {
     Box(
       modifier = Modifier
         .fillMaxWidth()
         .background(color = glowColor, shape = outerShape)
-        .padding(4.dp),
+        .padding(3.dp),
     ) {
       Surface(
         modifier = Modifier
@@ -114,7 +114,7 @@ fun AddressBar(
           .then(
             if (elevated) {
               Modifier.shadow(
-                elevation = 10.dp,
+                elevation = 8.dp,
                 shape = barShape,
                 ambientColor = shadowTint,
                 spotColor = shadowTint,
@@ -133,15 +133,15 @@ fun AddressBar(
             modifier = Modifier
               .fillMaxWidth()
               .heightIn(min = dimens.addressBarHeight)
-              .padding(start = dimens.spaceSM, end = dimens.spaceXXS),
+              .padding(start = 6.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Box(
               modifier = Modifier
-                .size(34.dp)
+                .size(30.dp)
                 .background(
                   color = securityTint.copy(alpha = 0.13f),
-                  shape = RoundedCornerShape(dimens.radiusMD),
+                  shape = RoundedCornerShape(dimens.radiusSM),
                 ),
               contentAlignment = Alignment.Center,
             ) {
@@ -162,7 +162,7 @@ fun AddressBar(
                 Text(
                   text = stringResource(R.string.url_placeholder),
                   style = LogMonoStyles.urlInput,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
@@ -214,7 +214,7 @@ fun AddressBar(
             ) {
               Box(
                 modifier = Modifier
-                  .size(36.dp)
+                  .size(32.dp)
                   .background(
                     color =
                       if (hasInput || elevated) MaterialTheme.colorScheme.primary

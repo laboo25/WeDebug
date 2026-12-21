@@ -1,5 +1,6 @@
 package com.example.modules.elements
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.ElementsSnapshot
 import com.example.core.model.ElementsSubTab
@@ -34,6 +34,7 @@ import com.example.core.model.SelectedElementDetails
 import com.example.core.model.SelectorQueryState
 import com.example.core.model.ViewportPreset
 import com.example.ui.components.EmptyStateView
+import com.example.ui.components.InspectorPillChip
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
@@ -41,8 +42,8 @@ import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
 
 /**
- * Registered Elements / Viewport Inspector coordinator hosting Overview, Tree & Selector Query,
- * Selected Element Inspector (Box Model + Computed Styles + Live CSS), Meta & Social, and HTML.
+ * Streamlined Elements / Viewport Inspector with compact single-strip action controls
+ * (Picker, Outlines, Refresh), full-width pill sub-tabs, and maximum space for DOM inspection.
  */
 @Composable
 fun ElementsModule(
@@ -88,24 +89,29 @@ fun ElementsModule(
         .fillMaxSize()
         .windowInsetsPadding(bottomSafeWindowInsets()),
     ) {
-      // Header bar
+      // Compact action strip replacing the redundant duplicate module title row
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
-          .padding(start = dimens.spaceMD, end = dimens.spaceXS),
+          .padding(start = dimens.spaceSM, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = stringResource(R.string.elements_title),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
         StatusBadge(
-          text = if (isPickerActive) stringResource(R.string.elements_badge_picking) else viewportPreset.shortLabel,
+          text =
+            if (isPickerActive) stringResource(R.string.elements_badge_picking)
+            else viewportPreset.shortLabel,
           accentColor = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.padding(start = dimens.spaceSM),
+          showDot = isPickerActive,
         )
+        if (elementOutlinesEnabled && !isPickerActive) {
+          StatusBadge(
+            text = stringResource(R.string.elements_badge_outlines),
+            accentColor = MaterialTheme.colorScheme.primary,
+            outlined = true,
+            modifier = Modifier.padding(start = 6.dp),
+          )
+        }
         Spacer(modifier = Modifier.weight(1f))
         IconButton(
           onClick = onTogglePicker,
@@ -153,7 +159,7 @@ fun ElementsModule(
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       }
 
-      if (isPickerActive) {
+      AnimatedVisibility(visible = isPickerActive) {
         Text(
           text = stringResource(R.string.elements_picker_banner),
           style = LogMonoStyles.logMeta,
@@ -161,43 +167,40 @@ fun ElementsModule(
           modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = dimens.spaceMD, vertical = dimens.spaceXS),
+            .padding(horizontal = dimens.spaceMD, vertical = 5.dp),
         )
       }
 
-      // Sub-tab chips
+      // Full-width compact sub-tab pills
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
           .horizontalScroll(rememberScrollState())
-          .padding(horizontal = dimens.spaceSM, vertical = dimens.spaceXS),
-        horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          .padding(horizontal = dimens.spaceSM),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         ElementsSubTab.entries.forEach { tab ->
-          val label =
+          val count =
             when (tab) {
-              ElementsSubTab.OVERVIEW -> tab.label
-              ElementsSubTab.TREE -> "${tab.label} (${snapshot.domTree.size})"
-              ElementsSubTab.INSPECT -> if (selectedElement != null) "${tab.label} •" else tab.label
-              ElementsSubTab.META -> "${tab.label} (${snapshot.metaTags.size})"
-              ElementsSubTab.HTML -> tab.label
+              ElementsSubTab.TREE -> snapshot.domTree.size.takeIf { it > 0 }
+              ElementsSubTab.META -> snapshot.metaTags.size.takeIf { it > 0 }
+              else -> null
             }
-          FilterChip(
+          InspectorPillChip(
+            label = tab.label,
+            count = count,
             selected = activeTab == tab,
+            accentColor = MaterialTheme.colorScheme.primary,
+            showDot = tab == ElementsSubTab.INSPECT && selectedElement != null,
             onClick = { onSelectTab(tab) },
-            label = { Text(text = label, style = LogMonoStyles.badge) },
             modifier = Modifier.testTag("elements_subtab_${tab.name.lowercase()}"),
-            colors =
-              FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              ),
           )
         }
       }
 
-      HorizontalDivider(thickness = dimens.borderThin, color = logColors.dividerSubtle)
+      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
 
       when {
         !javascriptEnabled && activeTab != ElementsSubTab.OVERVIEW -> {

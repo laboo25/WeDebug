@@ -109,7 +109,7 @@ fun PresetsHomeScreen(
       modifier = Modifier.fillMaxWidth(),
       contentAlignment = Alignment.TopCenter,
     ) {
-      HomeHeroHeader(modifier = Modifier.padding(bottom = 30.dp))
+      HomeHeroHeader(modifier = Modifier.padding(bottom = 24.dp))
       Box(
         modifier = Modifier
           .align(Alignment.BottomCenter)

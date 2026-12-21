@@ -1,7 +1,10 @@
 package com.example.modules.network
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -18,15 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,18 +34,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.NetworkFilter
 import com.example.core.model.NetworkRequestEntry
 import com.example.core.model.NetworkRequestType
 import com.example.ui.components.EmptyStateView
+import com.example.ui.components.InspectorPillChip
+import com.example.ui.components.InspectorSearchBox
+import com.example.ui.components.InspectorSearchToggleButton
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
@@ -53,8 +60,8 @@ import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
 
 /**
- * Registered Network Inspector module displaying live fetch, XHR, and WebView resource requests
- * with method, HTTP status code, duration, error state, search, and filters.
+ * Streamlined Network Inspector module with a single compact action strip, collapsible search,
+ * semantic pill filters, and scannable status/method request rows.
  */
 @Composable
 fun NetworkModule(
@@ -74,6 +81,8 @@ fun NetworkModule(
 ) {
   val dimens = WeDebugStyle.dimens
   val logColors = WeDebugStyle.logColors
+  var searchExpanded by rememberSaveable { mutableStateOf(false) }
+
   val filterCounts =
     remember(requests, errorCount) {
       var fetchCount = 0
@@ -102,40 +111,41 @@ fun NetworkModule(
         .fillMaxSize()
         .windowInsetsPadding(bottomSafeWindowInsets()),
     ) {
-      // Header bar
+      // Compact action strip (no redundant duplicate title bar)
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
-          .padding(start = dimens.spaceMD, end = dimens.spaceXS),
+          .padding(start = dimens.spaceSM, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(
-          imageVector = AppIcons.Swap,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(dimens.iconSM),
-        )
-        Text(
-          text = stringResource(R.string.network_title),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(start = dimens.spaceSM, end = dimens.spaceSM),
-        )
         StatusBadge(
-          text = requests.size.toString(),
+          text = if (isPaused) "PAUSED" else "LIVE",
           accentColor = if (isPaused) logColors.warnBadge else logColors.statusActiveDot,
-          showDot = !isPaused,
+          showDot = true,
         )
         if (errorCount > 0) {
           StatusBadge(
             text = "$errorCount ERR",
             accentColor = logColors.errorBadge,
-            modifier = Modifier.padding(start = dimens.spaceXS),
+            modifier = Modifier.padding(start = 6.dp),
           )
         }
         Spacer(modifier = Modifier.weight(1f))
 
+        InspectorSearchToggleButton(
+          expanded = searchExpanded,
+          hasActiveQuery = searchQuery.isNotEmpty(),
+          onClick = {
+            if (searchExpanded && searchQuery.isNotEmpty()) {
+              onSearchChange("")
+              searchExpanded = false
+            } else {
+              searchExpanded = !searchExpanded
+            }
+          },
+          modifier = Modifier.testTag("network_search_toggle"),
+        )
         IconButton(
           onClick = onTogglePause,
           modifier = Modifier.testTag("network_pause_button"),
@@ -158,7 +168,7 @@ fun NetworkModule(
           Icon(
             imageVector = AppIcons.DeleteBin,
             contentDescription = stringResource(R.string.network_clear),
-            modifier = Modifier.size(dimens.iconMD),
+            modifier = Modifier.size(dimens.iconSM + 2.dp),
           )
         }
       }
@@ -168,7 +178,7 @@ fun NetworkModule(
           modifier = Modifier
             .fillMaxWidth()
             .background(logColors.warnRowBg)
-            .padding(horizontal = dimens.spaceMD, vertical = dimens.spaceXS),
+            .padding(horizontal = dimens.spaceMD, vertical = 5.dp),
         ) {
           Text(
             text = stringResource(R.string.network_paused_banner),
@@ -178,106 +188,58 @@ fun NetworkModule(
         }
       }
 
-      // Search & Filter chips
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
-          .padding(horizontal = dimens.spaceSM, vertical = dimens.spaceXS),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          .padding(horizontal = dimens.spaceSM),
       ) {
-        Surface(
-          shape = RoundedCornerShape(dimens.radiusMD),
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+        AnimatedVisibility(
+          visible = searchExpanded || searchQuery.isNotEmpty(),
+          enter = expandVertically() + fadeIn(),
+          exit = shrinkVertically() + fadeOut(),
         ) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = dimens.minTouchTarget)
-              .padding(
-                start = dimens.spaceMD,
-                end = if (searchQuery.isNotEmpty()) dimens.spaceXXS else dimens.spaceMD,
-              ),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              imageVector = AppIcons.Search,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(dimens.iconSM),
-            )
-            Box(
-              modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = dimens.spaceSM),
-              contentAlignment = Alignment.CenterStart,
-            ) {
-              if (searchQuery.isEmpty()) {
-                Text(
-                  text = stringResource(R.string.network_search_hint),
-                  style = LogMonoStyles.logMessage,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
-              BasicTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                singleLine = true,
-                textStyle = LogMonoStyles.logMessage.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .testTag("network_search_input"),
-              )
-            }
-            if (searchQuery.isNotEmpty()) {
-              IconButton(
-                onClick = { onSearchChange("") },
-                modifier = Modifier.testTag("network_search_clear"),
-              ) {
-                Icon(
-                  imageVector = AppIcons.Close,
-                  contentDescription = stringResource(R.string.cd_clear_search),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.size(dimens.iconSM),
-                )
-              }
-            }
-          }
+          InspectorSearchBox(
+            query = searchQuery,
+            placeholder = stringResource(R.string.network_search_hint),
+            onQueryChange = onSearchChange,
+            inputTestTag = "network_search_input",
+            clearTestTag = "network_search_clear",
+            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+          )
         }
 
         Row(
           modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
           NetworkFilter.entries.forEach { filter ->
             val count = filterCounts[filter] ?: 0
-            FilterChip(
+            val accent =
+              when (filter) {
+                NetworkFilter.ERRORS -> logColors.errorBadge
+                NetworkFilter.OK -> logColors.statusActiveDot
+                else -> MaterialTheme.colorScheme.primary
+              }
+            val showDot = filter == NetworkFilter.ERRORS || filter == NetworkFilter.OK
+            InspectorPillChip(
+              label = filter.label,
+              count = count,
               selected = activeFilter == filter,
+              accentColor = accent,
+              showDot = showDot,
+              dimWhenZero = filter != NetworkFilter.ALL,
               onClick = { onSelectFilter(filter) },
-              label = {
-                Text(
-                  text = "${filter.label} ($count)",
-                  style = LogMonoStyles.badge,
-                )
-              },
               modifier = Modifier.testTag("network_chip_${filter.name.lowercase()}"),
-              colors =
-                FilterChipDefaults.filterChipColors(
-                  selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                  selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
             )
           }
         }
       }
 
-      HorizontalDivider(thickness = dimens.borderThin, color = logColors.dividerSubtle)
+      HorizontalDivider(thickness = dimens.borderThin, color = MaterialTheme.colorScheme.outlineVariant)
 
       when {
         requests.isEmpty() -> {
@@ -337,7 +299,9 @@ private fun NetworkRequestRow(
       entry.statusCode != null && entry.statusCode in 300..399 -> logColors.warnBadge
       else -> MaterialTheme.colorScheme.primary
     }
-  val rowBg = if (entry.isFailed) logColors.errorRowBg else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+  val rowBg =
+    if (entry.isFailed) logColors.errorRowBg
+    else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
 
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(
@@ -360,20 +324,29 @@ private fun NetworkRequestRow(
       Column(
         modifier = Modifier
           .weight(1f)
-          .padding(horizontal = dimens.spaceSM, vertical = dimens.spaceSM),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceXXS + dimens.spaceXXS / 2),
+          .padding(horizontal = dimens.spaceMD, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           StatusBadge(text = entry.displayStatus, accentColor = statusColor)
-          Text(
-            text = entry.method,
-            style = LogMonoStyles.badge,
-            color = MaterialTheme.colorScheme.primary,
-          )
+          Box(
+            modifier = Modifier
+              .background(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(6.dp),
+              )
+              .padding(horizontal = 5.dp, vertical = 2.dp),
+          ) {
+            Text(
+              text = entry.method,
+              style = LogMonoStyles.badge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
           Text(
             text = entry.type.badge,
             style = LogMonoStyles.logMeta,
