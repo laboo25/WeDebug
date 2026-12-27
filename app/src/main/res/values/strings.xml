@@ -326,6 +326,22 @@
     <string name="elements_next_sibling">Next</string>
     <string name="elements_copy">Copy</string>
     <string name="elements_hidden_label">hidden</string>
+    <string name="elements_css_sheets_title">Stylesheets</string>
+    <string name="elements_css_vars_title">CSS Variables</string>
+    <string name="elements_css_empty_title">No CSS found</string>
+    <string name="elements_css_empty_desc">Tap refresh after page loads.</string>
+    <string name="elements_css_search_hint">Filter CSS variables</string>
+    <string name="elements_css_cross_origin">Cross-origin (CORS)</string>
+    <string name="elements_css_rules_count">%1$d rules</string>
+    <string name="elements_fonts_empty_title">No fonts detected</string>
+    <string name="elements_fonts_empty_desc">Tap refresh after page loads.</string>
+    <string name="elements_fonts_summary">%1$d families · %2$d loaded</string>
+    <string name="elements_colors_empty_title">No colors detected</string>
+    <string name="elements_colors_empty_desc">Tap refresh after page loads.</string>
+    <string name="elements_colors_filter_all">All</string>
+    <string name="elements_colors_filter_text">Text</string>
+    <string name="elements_colors_filter_bg">Bg</string>
+    <string name="elements_colors_filter_border">Border</string>
 
     <!-- Misc -->
     <string name="cd_remove_recent">Remove recent URL</string>

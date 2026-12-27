@@ -71,7 +71,7 @@ object AppConfig {
   const val DEFAULT_FLOAT_HEIGHT_FRACTION = 0.48f
   const val MIN_FLOAT_HEIGHT_FRACTION = 0.28f
   const val MAX_FLOAT_HEIGHT_FRACTION = 0.80f
-  const val EXPANDED_BREAKPOINT_DP = 700
+  const val EXPANDED_BREAKPOINT_DP = 600
 
   // Special Internal URLs & Schemes
   const val SANDBOX_URL = "wedebug://sandbox"

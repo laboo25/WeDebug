@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -60,6 +61,7 @@ import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
+import com.example.ui.theme.horizontalSafeWindowInsets
 import kotlinx.coroutines.delay
 
 private enum class RemoteDebugTab { USB, WIRELESS }
@@ -159,10 +161,12 @@ fun RemoteDebugGuideSheet(
     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     containerColor = colorScheme.surface,
     contentColor = colorScheme.onSurface,
+    contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
   ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .windowInsetsPadding(horizontalSafeWindowInsets())
         .windowInsetsPadding(bottomSafeWindowInsets())
         .padding(horizontal = 20.dp)
         .padding(bottom = 16.dp),

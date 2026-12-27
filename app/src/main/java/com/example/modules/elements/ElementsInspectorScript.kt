@@ -172,6 +172,7 @@ object ElementsInspectorScript {
           var headHtml = rawHead.length > $maxChars ? rawHead.slice(0, $maxChars) : rawHead;
           var rawBody = body ? body.outerHTML : '';
           var bodyHtml = rawBody.length > $maxChars ? rawBody.slice(0, $maxChars) : rawBody;
+          ${ElementsDesignAuditJs.collectorJs()}
           return JSON.stringify({
             title: doc.title || '',
             url: location.href || '',
@@ -201,6 +202,10 @@ object ElementsInspectorScript {
             metaTags: metaList,
             headings: headingList,
             domTree: tree,
+            cssSheets: cssSheets,
+            cssVariables: cssVars,
+            pageFonts: pageFonts,
+            pageColors: pageColors,
             fullHtml: fullHtml,
             headHtml: headHtml,
             bodyHtml: bodyHtml,
@@ -345,6 +350,10 @@ object ElementsInspectorScript {
         headings = parseHeadings(obj.optJSONArray("headings")),
         domTree = ElementsDomParser.parseDomNodes(obj.optJSONArray("domTree")),
         auditItems = audits,
+        cssSheets = ElementsDesignAuditJs.parseCssSheets(obj.optJSONArray("cssSheets")),
+        cssVariables = ElementsDesignAuditJs.parseCssVars(obj.optJSONArray("cssVariables")),
+        pageFonts = ElementsDesignAuditJs.parseFonts(obj.optJSONArray("pageFonts")),
+        pageColors = ElementsDesignAuditJs.parseColors(obj.optJSONArray("pageColors")),
         fullHtml = obj.optString("fullHtml"),
         headHtml = obj.optString("headHtml"),
         bodyHtml = obj.optString("bodyHtml"),

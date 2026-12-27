@@ -37,6 +37,7 @@ import com.example.core.util.LogFormatter
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
+import com.example.ui.theme.horizontalSafeWindowInsets
 import com.example.ui.theme.LogMonoStyles
 
 /**
@@ -67,6 +68,7 @@ fun LogDetailSheet(
       modifier = Modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
+        .windowInsetsPadding(horizontalSafeWindowInsets())
         .windowInsetsPadding(bottomSafeWindowInsets())
         .padding(horizontal = dimens.spaceLG)
         .padding(bottom = dimens.spaceXL),

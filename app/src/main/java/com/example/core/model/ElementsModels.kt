@@ -25,6 +25,9 @@ enum class ElementsSubTab(val label: String) {
   OVERVIEW("Overview"),
   TREE("Tree"),
   INSPECT("Inspect"),
+  CSS("CSS"),
+  FONTS("Fonts"),
+  COLORS("Colors"),
   META("Meta"),
   HTML("HTML"),
 }
@@ -67,6 +70,32 @@ data class MetaTagEntry(
 data class HeadingEntry(
   val level: Int,
   val text: String,
+)
+
+@Immutable
+data class CssSheetEntry(
+  val source: String,
+  val ruleCount: Int,
+  val isInline: Boolean,
+  val isCrossOrigin: Boolean,
+  val previewRules: List<String> = emptyList(),
+)
+
+@Immutable
+data class PageFontEntry(
+  val family: String,
+  val count: Int,
+  val weights: List<String> = emptyList(),
+  val sizes: List<String> = emptyList(),
+  val status: String = "system",
+)
+
+@Immutable
+data class PageColorEntry(
+  val hex: String,
+  val rgba: String,
+  val count: Int,
+  val roles: Set<String> = emptySet(),
 )
 
 @Immutable
@@ -197,6 +226,10 @@ data class ElementsSnapshot(
   val headings: List<HeadingEntry> = emptyList(),
   val domTree: List<DomTreeNode> = emptyList(),
   val auditItems: List<ElementAuditItem> = emptyList(),
+  val cssSheets: List<CssSheetEntry> = emptyList(),
+  val cssVariables: List<CssPropertyEntry> = emptyList(),
+  val pageFonts: List<PageFontEntry> = emptyList(),
+  val pageColors: List<PageColorEntry> = emptyList(),
   val fullHtml: String = "",
   val headHtml: String = "",
   val bodyHtml: String = "",

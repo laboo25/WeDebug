@@ -178,7 +178,8 @@ fun DebuggerScaffold(
               Column(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .windowInsetsPadding(topBarWindowInsets()),
+                  .windowInsetsPadding(topBarWindowInsets())
+                  .windowInsetsPadding(horizontalSafeWindowInsets()),
               ) {
                 AddressBar(
                   value = uiState.addressInput,

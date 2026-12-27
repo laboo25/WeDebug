@@ -36,6 +36,7 @@ import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
+import com.example.ui.theme.horizontalSafeWindowInsets
 
 /**
  * Reusable modal bottom sheet for creating or editing a localStorage, sessionStorage, or Cookie
@@ -67,6 +68,7 @@ fun StorageItemSheet(
       modifier = Modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
+        .windowInsetsPadding(horizontalSafeWindowInsets())
         .windowInsetsPadding(bottomSafeWindowInsets())
         .padding(horizontal = dimens.spaceLG)
         .padding(bottom = dimens.spaceXL),

@@ -85,33 +85,40 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build APK
+      - name: Build universal APK (and AAB for signed releases)
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           VERSION_NAME="${{ steps.version.outputs.name }}"
           VERSION_CODE="${{ steps.version.outputs.code }}"
-          mkdir -p dist
+          rm -rf dist && mkdir -p dist
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            ./gradlew :app:assembleRelease --no-daemon
+            ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
             APK_SRC="app/build/outputs/apk/release/app-release.apk"
+            AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
             APK_NAME="WeDebug-v${VERSION_NAME}-build${VERSION_CODE}.apk"
+            AAB_NAME="WeDebug-v${VERSION_NAME}-build${VERSION_CODE}.aab"
+            cp "$APK_SRC" "dist/$APK_NAME"
+            cp "$AAB_SRC" "dist/$AAB_NAME"
+            ARTIFACT_BASE="WeDebug-v${VERSION_NAME}-build${VERSION_CODE}-release"
           else
             ./gradlew :app:assembleDebug --no-daemon
             APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
             APK_NAME="WeDebug-v${VERSION_NAME}-build${VERSION_CODE}-debug.apk"
+            cp "$APK_SRC" "dist/$APK_NAME"
+            ARTIFACT_BASE="WeDebug-v${VERSION_NAME}-build${VERSION_CODE}-debug"
           fi
-          cp "$APK_SRC" "dist/$APK_NAME"
-          echo "APK_PATH=dist/$APK_NAME" >> "$GITHUB_ENV"
+          (cd dist && sha256sum WeDebug-* > SHA256SUMS.txt)
+          echo "ARTIFACT_BASE=$ARTIFACT_BASE" >> "$GITHUB_ENV"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
-          echo "Built artifact: dist/$APK_NAME"
+          ls -lh dist/
 
-      - name: Upload versioned APK artifact
+      - name: Upload versioned release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APK_NAME }}
-          path: ${{ env.APK_PATH }}
+          name: ${{ env.ARTIFACT_BASE }}
+          path: dist/*
           retention-days: 30
 
       - name: Clean up temporary keystore
@@ -126,4 +133,5 @@ jobs:
           name: WeDebug ${{ steps.version.outputs.tag }} (build ${{ steps.version.outputs.code }})
           generate_release_notes: true
           make_latest: true
-          files: ${{ env.APK_PATH }}
+          files: |
+            dist/*

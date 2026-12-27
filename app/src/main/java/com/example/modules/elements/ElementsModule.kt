@@ -162,6 +162,9 @@ fun ElementsModule(
           val count =
             when (tab) {
               ElementsSubTab.TREE -> snapshot.domTree.size
+              ElementsSubTab.CSS -> snapshot.cssSheets.size + snapshot.cssVariables.size
+              ElementsSubTab.FONTS -> snapshot.pageFonts.size
+              ElementsSubTab.COLORS -> snapshot.pageColors.size
               ElementsSubTab.META -> snapshot.metaTags.size
               else -> null
             }
@@ -241,6 +244,31 @@ fun ElementsModule(
             onRemove = onRemovePath,
             onApplyStyle = onApplyStyle,
             onApplyText = onApplyText,
+            onCopyText = onCopyText,
+            modifier = Modifier.weight(1f),
+          )
+        }
+        activeTab == ElementsSubTab.CSS -> {
+          ElementsCssTab(
+            sheets = snapshot.cssSheets,
+            variables = snapshot.cssVariables,
+            onRefresh = onRefresh,
+            onCopyText = onCopyText,
+            modifier = Modifier.weight(1f),
+          )
+        }
+        activeTab == ElementsSubTab.FONTS -> {
+          ElementsFontsTab(
+            fonts = snapshot.pageFonts,
+            onRefresh = onRefresh,
+            onCopyText = onCopyText,
+            modifier = Modifier.weight(1f),
+          )
+        }
+        activeTab == ElementsSubTab.COLORS -> {
+          ElementsColorsTab(
+            colors = snapshot.pageColors,
+            onRefresh = onRefresh,
             onCopyText = onCopyText,
             modifier = Modifier.weight(1f),
           )

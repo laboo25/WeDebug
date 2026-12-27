@@ -36,6 +36,7 @@ import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
+import com.example.ui.theme.horizontalSafeWindowInsets
 
 /** Modal bottom sheet displaying detailed metadata for a captured network request. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +70,7 @@ fun NetworkDetailSheet(
       modifier = Modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
+        .windowInsetsPadding(horizontalSafeWindowInsets())
         .windowInsetsPadding(bottomSafeWindowInsets())
         .padding(horizontal = dimens.spaceLG)
         .padding(bottom = dimens.spaceXL),

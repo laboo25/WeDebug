@@ -40,7 +40,7 @@ data class AppDimens(
   val heroBannerHeight: Dp = 152.dp,
   val addressBarHeight: Dp = 50.dp,
   val progressBarHeight: Dp = 2.dp,
-  val maxContentWidth: Dp = 430.dp,
+  val maxContentWidth: Dp = 600.dp,
   val statusDotSize: Dp = 7.dp,
 )
 

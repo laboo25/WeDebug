@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -125,50 +126,53 @@ fun PresetsHomeScreen(
 
   val dismissFocusInteraction = remember { MutableInteractionSource() }
 
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .background(colorScheme.background)
-      .clickable(
-        interactionSource = dismissFocusInteraction,
-        indication = null,
-      ) { focusManager.clearFocus() }
-      .verticalScroll(rememberScrollState()),
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    // Hero banner (.hero) + overlapping Address Bar (-30dp)
-    Box(
-      modifier = Modifier.fillMaxWidth(),
-      contentAlignment = Alignment.TopCenter,
+  BoxWithConstraints(modifier = modifier.fillMaxSize().background(colorScheme.background)) {
+    val isCompactHeight = maxHeight < 480.dp
+    val heroTopPad = if (isCompactHeight) 14.dp else 30.dp
+    val heroBottomPad = if (isCompactHeight) 44.dp else 64.dp
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .clickable(
+          interactionSource = dismissFocusInteraction,
+          indication = null,
+        ) { focusManager.clearFocus() }
+        .verticalScroll(rememberScrollState()),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+      // Hero banner (.hero) + overlapping Address Bar (-30dp)
       Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(bottom = 30.dp)
-          .clip(
-            RoundedCornerShape(
-              bottomStart = dimens.radiusHeroBottom,
-              bottomEnd = dimens.radiusHeroBottom,
-            ),
-          )
-          .background(
-            Brush.linearGradient(
-              colors = listOf(hero.gradStart, hero.gradEnd),
-              start = Offset.Zero,
-              end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-            ),
-          ),
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter,
       ) {
-        Column(
+        Box(
           modifier = Modifier
-            .windowInsetsPadding(topBarWindowInsets())
-            .windowInsetsPadding(horizontalSafeWindowInsets())
-            .widthIn(max = dimens.maxContentWidth)
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 64.dp),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(bottom = 30.dp)
+            .clip(
+              RoundedCornerShape(
+                bottomStart = dimens.radiusHeroBottom,
+                bottomEnd = dimens.radiusHeroBottom,
+              ),
+            )
+            .background(
+              Brush.linearGradient(
+                colors = listOf(hero.gradStart, hero.gradEnd),
+                start = Offset.Zero,
+                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+              ),
+            ),
+          contentAlignment = Alignment.TopCenter,
         ) {
+          Column(
+            modifier = Modifier
+              .windowInsetsPadding(topBarWindowInsets())
+              .windowInsetsPadding(horizontalSafeWindowInsets())
+              .widthIn(max = dimens.maxContentWidth)
+              .fillMaxWidth()
+              .padding(start = 24.dp, end = 24.dp, top = heroTopPad, bottom = heroBottomPad),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
           Text(
             text = AppConfig.APP_NAME,
             style = MaterialTheme.typography.headlineLarge,
@@ -512,6 +516,7 @@ fun PresetsHomeScreen(
       }
 
       Spacer(modifier = Modifier.windowInsetsBottomHeight(bottomSafeWindowInsets()))
+      }
     }
   }
 }
