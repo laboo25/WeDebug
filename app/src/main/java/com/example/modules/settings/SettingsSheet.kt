@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +56,7 @@ import com.example.core.model.InspectorDisplayMode
 import com.example.core.model.ThemeMode
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
+import com.example.ui.theme.ThemeRegistry
 import com.example.ui.theme.WeDebugStyle
 import com.example.ui.theme.bottomSafeWindowInsets
 import com.example.ui.theme.horizontalSafeWindowInsets
@@ -64,6 +67,7 @@ import com.example.ui.theme.topBarWindowInsets
  * Hairline dividers (no cards), underline text option groups (Appearance, Debug panel, Max entries),
  * 42x24 pill switches, plain blue Data actions, and minimal version footer.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
   settings: BrowserSettings,
@@ -120,13 +124,19 @@ fun SettingsSheet(
         }
       }
 
-      // Appearance: System · Dark · Light
+      // Appearance: System + every registered theme from ThemeRegistry (centralized in ThemeTokens.kt)
       SettingsGroupLabel(text = stringResource(R.string.settings_section_appearance))
-      Row(
+      val activeSelectedId =
+        if (settings.themeMode == ThemeMode.SYSTEM) null
+        else ThemeRegistry.findById(settings.selectedThemeId)?.id
+          ?: if (settings.themeMode == ThemeMode.LIGHT) ThemeRegistry.defaultLightTheme.id
+          else ThemeRegistry.defaultDarkTheme.id
+      FlowRow(
         modifier = Modifier
           .fillMaxWidth()
           .padding(bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
         UnderlineOption(
           label = stringResource(R.string.settings_theme_system),
@@ -134,22 +144,17 @@ fun SettingsSheet(
           testTag = "settings_theme_system",
           onClick = { onUpdateSettings(settings.copy(themeMode = ThemeMode.SYSTEM)) },
         )
-        UnderlineOption(
-          label = stringResource(R.string.settings_theme_dark),
-          selected = settings.themeMode == ThemeMode.DARK,
-          testTag = "settings_theme_dark",
-          onClick = {
-            onUpdateSettings(settings.copy(themeMode = ThemeMode.DARK, selectedThemeId = "dark"))
-          },
-        )
-        UnderlineOption(
-          label = stringResource(R.string.settings_theme_light),
-          selected = settings.themeMode == ThemeMode.LIGHT,
-          testTag = "settings_theme_light",
-          onClick = {
-            onUpdateSettings(settings.copy(themeMode = ThemeMode.LIGHT, selectedThemeId = "light"))
-          },
-        )
+        ThemeRegistry.allThemes.forEach { palette ->
+          UnderlineOption(
+            label = stringResource(palette.labelRes),
+            selected = activeSelectedId == palette.id,
+            testTag = "settings_theme_${palette.id}",
+            onClick = {
+              val nextMode = if (palette.isDark) ThemeMode.DARK else ThemeMode.LIGHT
+              onUpdateSettings(settings.copy(themeMode = nextMode, selectedThemeId = palette.id))
+            },
+          )
+        }
       }
       HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
 

@@ -20,14 +20,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.core.model.ThemeMode
-import com.example.ui.theme.palettes.DarkThemePalette
 
-private val LocalActivePalette = staticCompositionLocalOf<ThemePalette> { DarkThemePalette }
-private val LocalExtraColors = staticCompositionLocalOf { DarkThemePalette.extraColors }
-private val LocalHeroColors = staticCompositionLocalOf { DarkThemePalette.heroColors }
+private val LocalActivePalette = staticCompositionLocalOf<ThemePalette> { AppThemes.defaultDark }
+private val LocalExtraColors = staticCompositionLocalOf { AppThemes.defaultDark.extraColors }
+private val LocalHeroColors = staticCompositionLocalOf { AppThemes.defaultDark.heroColors }
 private val LocalMono = staticCompositionLocalOf { AppMono }
-val LocalLogColors = staticCompositionLocalOf { DarkThemePalette.logColors }
-val LocalOutlineLegend = staticCompositionLocalOf { DarkThemePalette.outlineLegend }
+val LocalLogColors = staticCompositionLocalOf { AppThemes.defaultDark.logColors }
+val LocalOutlineLegend = staticCompositionLocalOf { AppThemes.defaultDark.outlineLegend }
 val LocalAppDimens = staticCompositionLocalOf { DefaultAppDimens }
 
 /** Access theme extras: WeDebugTheme.palette, WeDebugTheme.hero, WeDebugTheme.extra.warn, WeDebugTheme.mono.log */

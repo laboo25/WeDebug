@@ -73,6 +73,7 @@ fun DebuggerWorkspace(
   isExpanded: Boolean,
   viewModel: DebuggerViewModel,
   onCopyAll: () -> Unit,
+  onDismissUrlFocus: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val dimens = WeDebugStyle.dimens
@@ -98,6 +99,7 @@ fun DebuggerWorkspace(
 
   val latestActiveUrl = rememberUpdatedState(activeUrl)
   val latestUiState = rememberUpdatedState(uiState)
+  val latestOnDismissUrlFocus = rememberUpdatedState(onDismissUrlFocus)
 
   // Preserve the live WebView node when toggling between Split Screen and Float mode
   val webContent = remember {
@@ -126,6 +128,7 @@ fun DebuggerWorkspace(
         onSelectorQueryResult = viewModel::onSelectorQueryResult,
         onRetry = viewModel::reloadOrStop,
         onBackToPresets = viewModel::navigateHome,
+        onDismissUrlFocus = { latestOnDismissUrlFocus.value() },
         modifier = mod,
       )
     }
@@ -142,7 +145,10 @@ fun DebuggerWorkspace(
         storageCount = uiState.storageSnapshot.totalCount,
         elementsMetaCount = uiState.elementsSnapshot.metaTags.size,
         outlinesEnabled = uiState.elementOutlinesEnabled,
-        onSelectModule = viewModel::selectInspectorModule,
+        onSelectModule = {
+          latestOnDismissUrlFocus.value()
+          viewModel.selectInspectorModule(it)
+        },
       )
       when (uiState.activeModuleId) {
         InspectorModuleId.CONSOLE -> {

@@ -1,22 +1,16 @@
 package com.example.ui.theme
 
 import com.example.core.model.ThemeMode
-import com.example.ui.theme.palettes.DarkThemePalette
-import com.example.ui.theme.palettes.LightThemePalette
 
 /**
- * Central registry for WeDebug themes matching Design Spec §2:
- * System (follows OS live), Dark, and Light.
+ * Central registry backed directly by [AppThemes].
+ * Edit colors or add new themes in `ThemeTokens.kt` — Settings updates automatically.
  */
 object ThemeRegistry {
-  val defaultDarkTheme: ThemePalette = DarkThemePalette
-  val defaultLightTheme: ThemePalette = LightThemePalette
+  val defaultDarkTheme: ThemePalette = AppThemes.defaultDark
+  val defaultLightTheme: ThemePalette = AppThemes.defaultLight
 
-  val allThemes: List<ThemePalette> =
-    listOf(
-      DarkThemePalette,
-      LightThemePalette,
-    )
+  val allThemes: List<ThemePalette> = AppThemes.all
 
   fun findById(id: String?): ThemePalette? =
     if (id.isNullOrBlank()) null else allThemes.firstOrNull { it.id == id }

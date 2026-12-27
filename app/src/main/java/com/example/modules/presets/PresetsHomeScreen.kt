@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,10 +122,16 @@ fun PresetsHomeScreen(
       recentUrls.distinctBy { it.trim().trimEnd('/').lowercase() }
     }
 
+  val dismissFocusInteraction = remember { MutableInteractionSource() }
+
   Column(
     modifier = modifier
       .fillMaxSize()
       .background(colorScheme.background)
+      .clickable(
+        interactionSource = dismissFocusInteraction,
+        indication = null,
+      ) { focusManager.clearFocus() }
       .verticalScroll(rememberScrollState()),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -161,22 +168,11 @@ fun PresetsHomeScreen(
             .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 64.dp),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            Text(
-              text = AppConfig.APP_NAME,
-              style = MaterialTheme.typography.headlineLarge,
-              color = Color.White,
-            )
-            Text(
-              text = AppConfig.APP_TAG,
-              style = LogMonoStyles.logMeta,
-              color = Color.White.copy(alpha = 0.75f),
-              modifier = Modifier.padding(bottom = 4.dp),
-            )
-          }
+          Text(
+            text = AppConfig.APP_NAME,
+            style = MaterialTheme.typography.headlineLarge,
+            color = Color.White,
+          )
           Text(
             text = stringResource(R.string.app_tagline),
             style = MaterialTheme.typography.bodyLarge,
@@ -232,14 +228,20 @@ fun PresetsHomeScreen(
         icon = AppIcons.Refresh,
         contentDescription = stringResource(R.string.cd_reload),
         testTag = "toolbar_reload_button",
-        onClick = onNothingToReload,
+        onClick = {
+          focusManager.clearFocus()
+          onNothingToReload()
+        },
         modifier = Modifier.weight(1f),
       )
       GhostNavIcon(
         icon = AppIcons.Restart,
         contentDescription = stringResource(R.string.cd_hard_reload),
         testTag = "toolbar_hard_reload_button",
-        onClick = onClearCacheHome,
+        onClick = {
+          focusManager.clearFocus()
+          onClearCacheHome()
+        },
         modifier = Modifier.weight(1f),
       )
       GhostNavIcon(
@@ -247,7 +249,10 @@ fun PresetsHomeScreen(
         contentDescription = stringResource(R.string.cd_home),
         active = true,
         testTag = "toolbar_home_button",
-        onClick = { onAddressChange("") },
+        onClick = {
+          focusManager.clearFocus()
+          onAddressChange("")
+        },
         modifier = Modifier.weight(1f),
       )
       GhostNavIcon(
@@ -255,7 +260,10 @@ fun PresetsHomeScreen(
         contentDescription = stringResource(R.string.cd_desktop_mode),
         active = desktopMode,
         testTag = "toolbar_desktop_button",
-        onClick = onToggleDesktop,
+        onClick = {
+          focusManager.clearFocus()
+          onToggleDesktop()
+        },
         modifier = Modifier.weight(1f),
       )
       GhostNavIcon(
@@ -263,7 +271,10 @@ fun PresetsHomeScreen(
         contentDescription = stringResource(R.string.cd_settings),
         active = isSettingsOpen,
         testTag = "toolbar_settings_button",
-        onClick = onOpenSettings,
+        onClick = {
+          focusManager.clearFocus()
+          onOpenSettings()
+        },
         modifier = Modifier.weight(1f),
       )
     }
@@ -294,7 +305,10 @@ fun PresetsHomeScreen(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .clickable(role = Role.Button) { onOpenUrl(PresetRegistry.sandboxPreset.url) }
+          .clickable(role = Role.Button) {
+            focusManager.clearFocus()
+            onOpenUrl(PresetRegistry.sandboxPreset.url)
+          }
           .padding(vertical = 15.dp)
           .testTag("preset_sandbox_card"),
         verticalAlignment = Alignment.CenterVertically,

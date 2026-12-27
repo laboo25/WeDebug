@@ -5,9 +5,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,9 +31,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,8 +69,15 @@ fun DebuggerScaffold(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
+  val focusManager = LocalFocusManager.current
   val snackbarHostState = remember { SnackbarHostState() }
   val dimens = WeDebugStyle.dimens
+  val chromeDismissInteraction = remember { MutableInteractionSource() }
+  var lastSessionUrl by remember { mutableStateOf<String?>(null) }
+  if (uiState.activeUrl != null) {
+    lastSessionUrl = uiState.activeUrl
+  }
+  val overlayEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
   val copiedLabel = stringResource(R.string.console_copied)
   val historyClearedLabel = stringResource(R.string.settings_history_cleared)
   val cacheClearedLabel = stringResource(R.string.settings_cache_cleared)
@@ -131,14 +147,26 @@ fun DebuggerScaffold(
           modifier = Modifier.fillMaxSize(),
         )
 
-        // Session overlay slides up in 250ms ease per Design Spec §1 & §4
+        // Session overlay slides & fades smoothly without blanking on exit or bleeding Home behind
         AnimatedVisibility(
           visible = activeUrl != null,
-          enter = slideInVertically(animationSpec = tween(250)) { it },
-          exit = slideOutVertically(animationSpec = tween(250)) { it },
+          enter = slideInVertically(
+            animationSpec = tween(durationMillis = 340, easing = overlayEasing),
+          ) { it / 4 } + fadeIn(animationSpec = tween(durationMillis = 240)),
+          exit = slideOutVertically(
+            animationSpec = tween(durationMillis = 240, easing = overlayEasing),
+          ) { it / 4 } + fadeOut(animationSpec = tween(durationMillis = 190)),
         ) {
-          val sessionUrl = activeUrl ?: return@AnimatedVisibility
-          Column(modifier = Modifier.fillMaxSize()) {
+          val sessionUrl = lastSessionUrl ?: return@AnimatedVisibility
+          Column(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(MaterialTheme.colorScheme.background)
+              .clickable(
+                interactionSource = chromeDismissInteraction,
+                indication = null,
+              ) { focusManager.clearFocus() },
+          ) {
             Surface(
               modifier = Modifier.fillMaxWidth(),
               color = MaterialTheme.colorScheme.surface,
@@ -166,16 +194,44 @@ fun DebuggerScaffold(
                   inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
                   layoutMode = uiState.layoutMode,
                   isExpanded = isExpanded,
-                  onBack = viewModel::goBack,
-                  onForward = viewModel::goForward,
-                  onReloadOrStop = viewModel::reloadOrStop,
-                  onHardReload = { viewModel.hardReload(hardReloadDoneLabel) },
-                  onHome = viewModel::navigateHome,
-                  onToggleDesktop = viewModel::toggleDesktopMode,
-                  onToggleDisableCache = viewModel::toggleDisableCache,
-                  onSelectPanelLayout = viewModel::selectPanelLayout,
-                  onOpenSettings = { viewModel.setSettingsOpen(true) },
+                  onBack = {
+                    focusManager.clearFocus()
+                    viewModel.goBack()
+                  },
+                  onForward = {
+                    focusManager.clearFocus()
+                    viewModel.goForward()
+                  },
+                  onReloadOrStop = {
+                    focusManager.clearFocus()
+                    viewModel.reloadOrStop()
+                  },
+                  onHardReload = {
+                    focusManager.clearFocus()
+                    viewModel.hardReload(hardReloadDoneLabel)
+                  },
+                  onHome = {
+                    focusManager.clearFocus()
+                    viewModel.navigateHome()
+                  },
+                  onToggleDesktop = {
+                    focusManager.clearFocus()
+                    viewModel.toggleDesktopMode()
+                  },
+                  onToggleDisableCache = {
+                    focusManager.clearFocus()
+                    viewModel.toggleDisableCache()
+                  },
+                  onSelectPanelLayout = { displayMode, layoutMode ->
+                    focusManager.clearFocus()
+                    viewModel.selectPanelLayout(displayMode, layoutMode)
+                  },
+                  onOpenSettings = {
+                    focusManager.clearFocus()
+                    viewModel.setSettingsOpen(true)
+                  },
                   onCopyUrl = {
+                    focusManager.clearFocus()
                     copyTextToClipboard(context, "Page URL", sessionUrl)
                     viewModel.showStatusMessage(copiedLabel)
                   },
@@ -186,10 +242,22 @@ fun DebuggerScaffold(
                   disableCache = uiState.settings.disableCache,
                   viewportPreset = uiState.viewportPreset,
                   elementOutlinesEnabled = uiState.elementOutlinesEnabled,
-                  onBadgeClick = viewModel::openConsoleForLevel,
-                  onToggleCache = viewModel::toggleDisableCache,
-                  onResetViewport = { viewModel.selectViewportPreset(ViewportPreset.RESPONSIVE) },
-                  onToggleOutlines = { viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel) },
+                  onBadgeClick = {
+                    focusManager.clearFocus()
+                    viewModel.openConsoleForLevel(it)
+                  },
+                  onToggleCache = {
+                    focusManager.clearFocus()
+                    viewModel.toggleDisableCache()
+                  },
+                  onResetViewport = {
+                    focusManager.clearFocus()
+                    viewModel.selectViewportPreset(ViewportPreset.RESPONSIVE)
+                  },
+                  onToggleOutlines = {
+                    focusManager.clearFocus()
+                    viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel)
+                  },
                 )
                 HorizontalDivider(
                   thickness = dimens.borderThin,
@@ -215,6 +283,7 @@ fun DebuggerScaffold(
               isExpanded = isExpanded,
               viewModel = viewModel,
               onCopyAll = copyAllHandler,
+              onDismissUrlFocus = { focusManager.clearFocus() },
               modifier = Modifier
                 .weight(1f)
                 .windowInsetsPadding(horizontalSafeWindowInsets()),
@@ -222,11 +291,15 @@ fun DebuggerScaffold(
           }
         }
 
-        // Full-page Settings overlay slides up over everything (250ms per §1 & §7)
+        // Full-page Settings overlay slides & fades smoothly over everything
         AnimatedVisibility(
           visible = uiState.isSettingsOpen,
-          enter = slideInVertically(animationSpec = tween(250)) { it },
-          exit = slideOutVertically(animationSpec = tween(250)) { it },
+          enter = slideInVertically(
+            animationSpec = tween(durationMillis = 320, easing = overlayEasing),
+          ) { it / 4 } + fadeIn(animationSpec = tween(durationMillis = 220)),
+          exit = slideOutVertically(
+            animationSpec = tween(durationMillis = 220, easing = overlayEasing),
+          ) { it / 4 } + fadeOut(animationSpec = tween(durationMillis = 180)),
         ) {
           SettingsSheet(
             settings = uiState.settings,
