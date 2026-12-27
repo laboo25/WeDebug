@@ -10,28 +10,29 @@ import com.example.ui.theme.LogColors
 import com.example.ui.theme.OutlineLegendPalette
 import com.example.ui.theme.ThemePalette
 
-// Light — neutral ash grey surfaces with one crisp blue accent (WeDebug Design Spec)
+// Light — exact neutral ash grey tokens from WeDebug Design Spec §2.1
 val BlueLight = Color(0xFF2F6BFF)
 val BgLight = Color(0xFFEDEDED)
 val SurfaceLight = Color(0xFFF8F8F8)
-val SoftLight = Color(0xFFE2E2E2)
+val SoftLight = Color(0x0D000000)       // rgba(0,0,0,.05)
 val InkLight = Color(0xFF1E1E1E)
 val MutedLight = Color(0xFF666666)
-val LineLight = Color(0xFFDADADA)
+val LineLight = Color(0x17000000)       // rgba(0,0,0,.09)
+val OnAccentLight = Color(0xFFFFFFFF)
 val WarnLight = Color(0xFFA86A00)
 val ErrorLight = Color(0xFFD64550)
-val SecureLight = Color(0xFF16A34A)
+val SecureLight = Color(0xFF1E8E5A)
 
 val LightColors: ColorScheme =
   lightColorScheme(
     primary = BlueLight,
-    onPrimary = Color.White,
+    onPrimary = OnAccentLight,
     primaryContainer = SoftLight,
     onPrimaryContainer = BlueLight,
     secondary = BlueLight,
-    onSecondary = Color.White,
+    onSecondary = OnAccentLight,
     secondaryContainer = SoftLight,
-    onSecondaryContainer = BlueLight,
+    onSecondaryContainer = InkLight,
     tertiary = BlueLight,
     background = BgLight,
     onBackground = InkLight,
@@ -42,15 +43,15 @@ val LightColors: ColorScheme =
     surfaceContainerLowest = BgLight,
     surfaceContainerLow = SurfaceLight,
     surfaceContainer = SurfaceLight,
-    surfaceContainerHigh = SoftLight,
-    surfaceContainerHighest = LineLight,
+    surfaceContainerHigh = Color(0xFFE5E5E5),
+    surfaceContainerHighest = Color(0xFFDCDCDC),
     outline = MutedLight,
     outlineVariant = LineLight,
     error = ErrorLight,
     onError = Color.White,
-    errorContainer = ErrorLight.copy(alpha = 0.14f),
+    errorContainer = ErrorLight.copy(alpha = 0.12f),
     onErrorContainer = ErrorLight,
-    scrim = InkLight,
+    scrim = Color(0xFF000000),
   )
 
 val LightExtra = ExtraColors(warn = WarnLight, logInfo = BlueLight, logDim = MutedLight)
@@ -59,9 +60,14 @@ val LightHeroColors =
   HeroColors(
     gradStart = Color(0xFF2F6BFF),
     gradEnd = Color(0xFF5C8DFF),
-    gradGlow = Color(0xFF9DBBFF),
-    sandboxStart = Color(0xFFDCE6FF),
-    sandboxEnd = Color(0xFFEDEDED),
+    gradGlow = Color(0xFF5C8DFF),
+    sandboxStart = SurfaceLight,
+    sandboxEnd = SurfaceLight,
+    ambientGlow = Color(0xFF5C8DFF),
+    ambientGlowSecondary = Color(0xFF2F6BFF),
+    buttonGradStart = BlueLight,
+    buttonGradEnd = BlueLight,
+    urlBarGlow = Color(0xFF0A1E5A),
   )
 
 val LightLogColors =
@@ -74,21 +80,21 @@ val LightLogColors =
     debugRowBg = Color.Transparent,
     infoText = BlueLight,
     infoBadge = BlueLight,
-    infoRowBg = BlueLight.copy(alpha = 0.08f),
+    infoRowBg = Color.Transparent,
     warnText = WarnLight,
     warnBadge = WarnLight,
-    warnRowBg = WarnLight.copy(alpha = 0.10f),
+    warnRowBg = Color.Transparent,
     errorText = ErrorLight,
     errorBadge = ErrorLight,
-    errorRowBg = ErrorLight.copy(alpha = 0.10f),
+    errorRowBg = Color.Transparent,
     dividerSubtle = LineLight,
     consoleBackground = SurfaceLight,
     securitySecure = SecureLight,
     securityLocal = BlueLight,
     securityHttp = WarnLight,
     statusActiveDot = SecureLight,
-    heroOverlayStart = Color(0xEE2F6BFF),
-    heroOverlayEnd = Color(0x555C8DFF),
+    heroOverlayStart = Color(0xFF2F6BFF),
+    heroOverlayEnd = Color(0xFF5C8DFF),
   )
 
 val LightOutlineLegend =

@@ -278,10 +278,12 @@ fun DebuggerWorkspace(
   }
 
   if (uiState.settings.inspectorDisplayMode == InspectorDisplayMode.FLOAT) {
+    val latestLogPreview = remember(uiState.logs) { uiState.logs.lastOrNull()?.message }
     FloatingInspectorOverlay(
       isPanelOpen = uiState.isFloatingPanelOpen,
       errorCount = totalErrorCount,
       warnCount = totalWarnCount,
+      latestLogPreview = latestLogPreview,
       inspectorDisplayMode = uiState.settings.inspectorDisplayMode,
       layoutMode = uiState.layoutMode,
       isExpanded = isExpanded,

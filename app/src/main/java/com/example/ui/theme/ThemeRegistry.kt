@@ -3,11 +3,10 @@ package com.example.ui.theme
 import com.example.core.model.ThemeMode
 import com.example.ui.theme.palettes.DarkThemePalette
 import com.example.ui.theme.palettes.LightThemePalette
-import com.example.ui.theme.palettes.PurpleThemePalette
 
 /**
- * Central registry for all WeDebug themes.
- * Adding future themes only requires appending a [ThemePalette] to [allThemes].
+ * Central registry for WeDebug themes matching Design Spec §2:
+ * System (follows OS live), Dark, and Light.
  */
 object ThemeRegistry {
   val defaultDarkTheme: ThemePalette = DarkThemePalette
@@ -16,7 +15,6 @@ object ThemeRegistry {
   val allThemes: List<ThemePalette> =
     listOf(
       DarkThemePalette,
-      PurpleThemePalette,
       LightThemePalette,
     )
 

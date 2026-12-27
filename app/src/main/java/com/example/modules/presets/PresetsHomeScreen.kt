@@ -1,12 +1,13 @@
 package com.example.modules.presets
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,12 +27,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,57 +44,78 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.example.R
-import com.example.core.model.InspectorDisplayMode
-import com.example.core.model.PageLoadState
-import com.example.core.model.SplitLayoutMode
+import com.example.core.config.AppConfig
 import com.example.core.registry.PresetRegistry
 import com.example.core.util.UrlValidator
-import com.example.ui.components.AddressBar
-import com.example.ui.components.BrowserToolbar
-import com.example.ui.components.EmptyStateView
-import com.example.ui.components.PresetCard
-import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
+import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
+import com.example.ui.theme.WeDebugTheme
 import com.example.ui.theme.bottomSafeWindowInsets
 import com.example.ui.theme.horizontalSafeWindowInsets
+import com.example.ui.theme.topBarWindowInsets
 
 /**
- * WeDebug Home screen following the Design Spec: edge-to-edge gradient hero, overlapping
- * elevated address bar, compact toolbar, tinted sandbox card, and collapsible recent sessions.
+ * WeDebug Home screen strictly following Design Spec §4 & §5:
+ * Blue gradient hero (limited to `.hero`), overlapping address bar (-30dp),
+ * 7-icon ghost toolbar, hairline sandbox row, and collapsible hairline recent list.
  */
 @Composable
 fun PresetsHomeScreen(
   addressInput: String,
-  loadState: PageLoadState,
   urlInputError: Boolean,
   desktopMode: Boolean,
-  disableCache: Boolean,
-  inspectorDisplayMode: InspectorDisplayMode,
-  layoutMode: SplitLayoutMode,
-  isExpanded: Boolean,
+  isSettingsOpen: Boolean,
+  isHomeVisible: Boolean,
   recentUrls: List<String>,
   onAddressChange: (String) -> Unit,
   onAddressSubmit: () -> Unit,
   onToggleDesktop: () -> Unit,
-  onToggleDisableCache: () -> Unit,
-  onSelectPanelLayout: (InspectorDisplayMode, SplitLayoutMode) -> Unit,
   onOpenSettings: () -> Unit,
   onOpenUrl: (String) -> Unit,
   onRemoveRecent: (String) -> Unit,
   onClearRecent: () -> Unit,
+  onNothingToReload: () -> Unit,
+  onClearCacheHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val dimens = WeDebugStyle.dimens
+  val hero = WeDebugTheme.hero
+  val isDarkTheme = WeDebugTheme.palette.isDark
+  val colorScheme = MaterialTheme.colorScheme
+  val view = LocalView.current
+  val focusManager = LocalFocusManager.current
   var recentExpanded by rememberSaveable { mutableStateOf(true) }
   val chevronRotation by animateFloatAsState(
     targetValue = if (recentExpanded) 0f else -90f,
-    label = "recent_sessions_chevron",
+    animationSpec = tween(durationMillis = 200),
+    label = "recent_chevron",
   )
+
+  // White status bar icons only while the blue hero is visible on top; restore for Session/Settings.
+  if (!view.isInEditMode) {
+    DisposableEffect(view, isDarkTheme, isHomeVisible) {
+      val window = (view.context as? Activity)?.window
+      val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+      controller?.isAppearanceLightStatusBars = if (isHomeVisible) false else !isDarkTheme
+      onDispose {
+        controller?.isAppearanceLightStatusBars = !isDarkTheme
+      }
+    }
+  }
+
   val uniqueRecentUrls =
     remember(recentUrls) {
       recentUrls.distinctBy { it.trim().trimEnd('/').lowercase() }
@@ -100,191 +124,336 @@ fun PresetsHomeScreen(
   Column(
     modifier = modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
+      .background(colorScheme.background)
       .verticalScroll(rememberScrollState()),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    // Full-bleed hero with overlapping elevated address bar (100% inside parent bounds)
+    // Hero banner (.hero) + overlapping Address Bar (-30dp)
     Box(
       modifier = Modifier.fillMaxWidth(),
       contentAlignment = Alignment.TopCenter,
     ) {
-      HomeHeroHeader(modifier = Modifier.padding(bottom = 24.dp))
       Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(bottom = 30.dp)
+          .clip(
+            RoundedCornerShape(
+              bottomStart = dimens.radiusHeroBottom,
+              bottomEnd = dimens.radiusHeroBottom,
+            ),
+          )
+          .background(
+            Brush.linearGradient(
+              colors = listOf(hero.gradStart, hero.gradEnd),
+              start = Offset.Zero,
+              end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+            ),
+          ),
+        contentAlignment = Alignment.TopCenter,
+      ) {
+        Column(
+          modifier = Modifier
+            .windowInsetsPadding(topBarWindowInsets())
+            .windowInsetsPadding(horizontalSafeWindowInsets())
+            .widthIn(max = dimens.maxContentWidth)
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 64.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Text(
+              text = AppConfig.APP_NAME,
+              style = MaterialTheme.typography.headlineLarge,
+              color = Color.White,
+            )
+            Text(
+              text = AppConfig.APP_TAG,
+              style = LogMonoStyles.logMeta,
+              color = Color.White.copy(alpha = 0.75f),
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
+          Text(
+            text = stringResource(R.string.app_tagline),
+            style = MaterialTheme.typography.bodyLarge,
+            color = Color.White.copy(alpha = 0.85f),
+          )
+        }
+      }
+
+      HomeAddressBar(
+        value = addressInput,
+        isError = urlInputError,
+        onValueChange = onAddressChange,
+        onSubmit = {
+          focusManager.clearFocus()
+          onAddressSubmit()
+        },
         modifier = Modifier
           .align(Alignment.BottomCenter)
           .windowInsetsPadding(horizontalSafeWindowInsets())
           .widthIn(max = dimens.maxContentWidth)
           .fillMaxWidth()
-          .padding(horizontal = dimens.spaceLG - 4.dp),
-      ) {
-        AddressBar(
-          value = addressInput,
-          activeUrl = null,
-          loadState = loadState,
-          isError = urlInputError,
-          onValueChange = onAddressChange,
-          onSubmit = onAddressSubmit,
-          elevated = true,
-        )
-      }
+          .padding(horizontal = 20.dp),
+      )
     }
 
+    // 7 ghost icon buttons spaced evenly (.nav per §5.3) — 12dp outer padding keeps 48dp slots on 360dp phones
+    Row(
+      modifier = Modifier
+        .windowInsetsPadding(horizontalSafeWindowInsets())
+        .widthIn(max = dimens.maxContentWidth)
+        .fillMaxWidth()
+        .padding(horizontal = 12.dp)
+        .padding(top = 18.dp, bottom = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      GhostNavIcon(
+        icon = AppIcons.ArrowLeft,
+        contentDescription = stringResource(R.string.cd_back),
+        enabled = false,
+        testTag = "toolbar_back_button",
+        onClick = {},
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = AppIcons.ArrowRight,
+        contentDescription = stringResource(R.string.cd_forward),
+        enabled = false,
+        testTag = "toolbar_forward_button",
+        onClick = {},
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = AppIcons.Refresh,
+        contentDescription = stringResource(R.string.cd_reload),
+        testTag = "toolbar_reload_button",
+        onClick = onNothingToReload,
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = AppIcons.Restart,
+        contentDescription = stringResource(R.string.cd_hard_reload),
+        testTag = "toolbar_hard_reload_button",
+        onClick = onClearCacheHome,
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = AppIcons.Home,
+        contentDescription = stringResource(R.string.cd_home),
+        active = true,
+        testTag = "toolbar_home_button",
+        onClick = { onAddressChange("") },
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = if (desktopMode) AppIcons.Computer else AppIcons.Smartphone,
+        contentDescription = stringResource(R.string.cd_desktop_mode),
+        active = desktopMode,
+        testTag = "toolbar_desktop_button",
+        onClick = onToggleDesktop,
+        modifier = Modifier.weight(1f),
+      )
+      GhostNavIcon(
+        icon = AppIcons.Settings,
+        contentDescription = stringResource(R.string.cd_settings),
+        active = isSettingsOpen,
+        testTag = "toolbar_settings_button",
+        onClick = onOpenSettings,
+        modifier = Modifier.weight(1f),
+      )
+    }
+
+    // Body content (max-width 430dp, horizontal padding 20dp, bottom padding 48dp per §4)
     Column(
       modifier = Modifier
         .windowInsetsPadding(horizontalSafeWindowInsets())
         .widthIn(max = dimens.maxContentWidth)
         .fillMaxWidth()
-        .padding(horizontal = dimens.spaceLG)
-        .padding(top = dimens.spaceSM, bottom = dimens.spaceXL),
-      verticalArrangement = Arrangement.spacedBy(dimens.spaceXL),
+        .padding(horizontal = 20.dp)
+        .padding(top = 10.dp, bottom = 48.dp),
     ) {
-      // Compact Home Toolbar (Home + Settings)
-      BrowserToolbar(
-        isOnHomeScreen = true,
-        canGoBack = false,
-        canGoForward = false,
-        loadState = loadState,
-        desktopMode = desktopMode,
-        disableCache = disableCache,
-        inspectorDisplayMode = inspectorDisplayMode,
-        layoutMode = layoutMode,
-        isExpanded = isExpanded,
-        onBack = {},
-        onForward = {},
-        onReloadOrStop = {},
-        onHardReload = {},
-        onHome = {},
-        onToggleDesktop = onToggleDesktop,
-        onToggleDisableCache = onToggleDisableCache,
-        onSelectPanelLayout = onSelectPanelLayout,
-        onOpenSettings = onOpenSettings,
-      )
+      // Inline validation error (shown cleanly below the address bar when invalid)
+      AnimatedVisibility(visible = urlInputError) {
+        Text(
+          text = stringResource(R.string.error_invalid_url),
+          style = MaterialTheme.typography.bodySmall,
+          color = colorScheme.error,
+          modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
+        )
+      }
 
-      // Built-in Console Sandbox Launcher
-      PresetCard(
-        title = stringResource(R.string.home_try_sandbox),
-        urlDisplay = UrlValidator.compactDisplay(PresetRegistry.sandboxPreset.url),
-        subtitle = stringResource(R.string.home_sandbox_subtitle),
-        badgeText = stringResource(R.string.badge_sandbox),
-        icon = AppIcons.Flask,
-        accentColor = MaterialTheme.colorScheme.primary,
-        isHighlighted = true,
-        testTag = "preset_sandbox_card",
-        onClick = { onOpenUrl(PresetRegistry.sandboxPreset.url) },
-      )
+      Spacer(modifier = Modifier.height(4.dp))
 
-      // Collapsible Recent Sessions Section
-      Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSM)) {
+      // Console sandbox row (.lrow — hairline top/bottom, NO card container)
+      HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable(role = Role.Button) { onOpenUrl(PresetRegistry.sandboxPreset.url) }
+          .padding(vertical = 15.dp)
+          .testTag("preset_sandbox_card"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Icon(
+          imageVector = AppIcons.Flask,
+          contentDescription = null,
+          tint = colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(dimens.iconLG),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = stringResource(R.string.home_try_sandbox),
+            style = MaterialTheme.typography.titleMedium,
+            color = colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = stringResource(R.string.home_sandbox_url_label),
+            style = LogMonoStyles.logMeta,
+            color = colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Icon(
+          imageVector = AppIcons.ArrowRightS,
+          contentDescription = null,
+          tint = colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(dimens.iconSM),
+        )
+      }
+      HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      // Recent header ("Recent (n)" + chevron −90° + blue "Clear" link)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
         Row(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { recentExpanded = !recentExpanded }
+            .heightIn(min = 48.dp)
+            .padding(end = 8.dp)
+            .testTag("recent_sessions_toggle"),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Row(
+          Text(
+            text = stringResource(R.string.home_recent_count, uniqueRecentUrls.size),
+            style = MaterialTheme.typography.labelLarge,
+            color = colorScheme.onSurfaceVariant,
+          )
+          Icon(
+            imageVector = AppIcons.ArrowDownS,
+            contentDescription = stringResource(R.string.cd_toggle_recent_sessions),
+            tint = colorScheme.onSurfaceVariant,
             modifier = Modifier
-              .weight(1f)
-              .clip(RoundedCornerShape(dimens.radiusMD))
-              .clickable { recentExpanded = !recentExpanded }
-              .heightIn(min = dimens.minTouchTarget)
-              .padding(horizontal = dimens.spaceXS)
-              .testTag("recent_sessions_toggle"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(dimens.spaceSM),
-            ) {
-              Icon(
-                imageVector = AppIcons.History,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(dimens.iconSM),
-              )
-              Text(
-                text = stringResource(R.string.home_recent_urls),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              if (uniqueRecentUrls.isNotEmpty()) {
-                StatusBadge(
-                  text = uniqueRecentUrls.size.toString(),
-                  accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                  containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
-              }
-            }
-            Icon(
-              imageVector = AppIcons.ArrowDownS,
-              contentDescription = stringResource(R.string.cd_toggle_recent_sessions),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier
-                .size(dimens.iconMD)
-                .rotate(chevronRotation),
-            )
-          }
-
-          if (uniqueRecentUrls.isNotEmpty()) {
-            TextButton(
-              onClick = onClearRecent,
-              modifier = Modifier.testTag("recent_clear_all_button"),
-            ) {
-              Icon(
-                imageVector = AppIcons.DeleteBin,
-                contentDescription = null,
-                modifier = Modifier.size(dimens.iconSM),
-              )
-              Text(
-                text = stringResource(R.string.home_clear_history),
-                modifier = Modifier.padding(start = dimens.spaceXS),
-              )
-            }
-          }
+              .size(dimens.iconSM)
+              .rotate(chevronRotation),
+          )
         }
 
-        AnimatedVisibility(
-          visible = recentExpanded,
-          enter = expandVertically() + fadeIn(),
-          exit = shrinkVertically() + fadeOut(),
-        ) {
-          if (uniqueRecentUrls.isEmpty()) {
-            Surface(
-              modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(dimens.radiusXL),
-              color = MaterialTheme.colorScheme.surface,
-              border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-              EmptyStateView(
-                icon = AppIcons.History,
-                title = stringResource(R.string.home_empty_recent_title),
-                description = stringResource(R.string.home_empty_recent_desc),
-              )
-            }
-          } else {
-            Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSM)) {
-              uniqueRecentUrls.forEachIndexed { index, url ->
-                val isLocal = UrlValidator.isLocalUrl(url)
-                PresetCard(
-                  title = UrlValidator.compactDisplay(url),
-                  urlDisplay = url,
-                  badgeText = if (isLocal) stringResource(R.string.badge_local) else null,
-                  icon = if (isLocal) AppIcons.Code else AppIcons.Global,
-                  accentColor =
-                    if (isLocal) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                  testTag = "recent_url_$index",
-                  onClick = { onOpenUrl(url) },
-                  onRemove = { onRemoveRecent(url) },
+        if (uniqueRecentUrls.isNotEmpty()) {
+          Box(
+            modifier = Modifier
+              .minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(8.dp))
+              .clickable(role = Role.Button, onClick = onClearRecent)
+              .padding(horizontal = 8.dp, vertical = 6.dp)
+              .testTag("recent_clear_all_button"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = stringResource(R.string.home_clear_history),
+              style = MaterialTheme.typography.labelLarge,
+              color = colorScheme.primary,
+            )
+          }
+        }
+      }
+
+      AnimatedVisibility(
+        visible = recentExpanded,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+      ) {
+        if (uniqueRecentUrls.isEmpty()) {
+          Text(
+            text = stringResource(R.string.home_empty_recent_title),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 14.dp),
+          )
+        } else {
+          Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
+            uniqueRecentUrls.forEachIndexed { index, url ->
+              val isLocal = UrlValidator.isLocalUrl(url)
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clickable(role = Role.Button) { onOpenUrl(url) }
+                  .padding(vertical = 14.dp)
+                  .testTag("recent_url_$index"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                Icon(
+                  imageVector = if (isLocal) AppIcons.Code else AppIcons.Global,
+                  contentDescription = null,
+                  tint = colorScheme.onSurfaceVariant,
+                  modifier = Modifier.size(dimens.iconMD),
                 )
+                Column(
+                  modifier = Modifier.weight(1f),
+                  verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                  Text(
+                    text = UrlValidator.compactDisplay(url),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Text(
+                    text = url,
+                    style = LogMonoStyles.logMeta,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+                IconButton(
+                  onClick = { onRemoveRecent(url) },
+                  modifier = Modifier.testTag("recent_url_${index}_remove"),
+                ) {
+                  Icon(
+                    imageVector = AppIcons.Close,
+                    contentDescription = stringResource(R.string.cd_remove_recent),
+                    tint = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(dimens.iconSM),
+                  )
+                }
               }
+              HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
             }
           }
         }
       }
 
-      Spacer(modifier = Modifier.height(dimens.spaceSM))
       Spacer(modifier = Modifier.windowInsetsBottomHeight(bottomSafeWindowInsets()))
     }
   }
 }
+

@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -30,28 +29,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.model.PageLoadState
 import com.example.core.model.UrlSecurityType
 import com.example.core.util.UrlValidator
 import com.example.ui.theme.AppIcons
-import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 
 /**
- * Reusable monospace URL address bar with soft focus ring, tinted security tile,
- * clear/submit actions, validation feedback, and embedded load progress indicator.
+ * Session URL field strictly matching WeDebug Design Spec §6.1:
+ * `--soft` fill, 14dp radius, plain colored security icon (no tinted tile), mono URL, clear ✕, and blue go arrow.
  */
 @Composable
 fun AddressBar(
@@ -62,10 +58,10 @@ fun AddressBar(
   onValueChange: (String) -> Unit,
   onSubmit: () -> Unit,
   modifier: Modifier = Modifier,
-  elevated: Boolean = false,
 ) {
   val dimens = WeDebugStyle.dimens
   val logColors = WeDebugStyle.logColors
+  val colorScheme = MaterialTheme.colorScheme
   val focusManager = LocalFocusManager.current
   var isFocused by remember { mutableStateOf(false) }
   val security = UrlValidator.securityType(activeUrl ?: value.ifBlank { null })
@@ -75,175 +71,111 @@ fun AddressBar(
       UrlSecurityType.SECURE_HTTPS ->
         Triple(AppIcons.Lock, logColors.securitySecure, R.string.cd_security_secure)
       UrlSecurityType.SANDBOX ->
-        Triple(AppIcons.Flask, MaterialTheme.colorScheme.primary, R.string.badge_sandbox)
+        Triple(AppIcons.Code, colorScheme.primary, R.string.badge_sandbox)
       UrlSecurityType.LOCAL_DEV ->
         Triple(AppIcons.Code, logColors.securityLocal, R.string.cd_security_local)
       UrlSecurityType.INSECURE_HTTP ->
         Triple(AppIcons.Global, logColors.securityHttp, R.string.cd_security_http)
     }
 
-  val targetBorderColor =
-    when {
-      isError -> MaterialTheme.colorScheme.error
-      isFocused -> MaterialTheme.colorScheme.primary
-      else -> MaterialTheme.colorScheme.outlineVariant
-    }
-  val targetGlowColor =
-    when {
-      isError -> MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
-      isFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-      else -> Color.Transparent
-    }
-  val borderColor by animateColorAsState(targetValue = targetBorderColor, label = "address_border")
-  val glowColor by animateColorAsState(targetValue = targetGlowColor, label = "address_glow")
-  val hasInput = value.isNotBlank()
-  val barShape = RoundedCornerShape(dimens.radiusXL)
-  val outerShape = RoundedCornerShape(dimens.radiusXL + 3.dp)
-  val shadowTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+  val borderColor by animateColorAsState(
+    targetValue =
+      when {
+        isError -> colorScheme.error
+        isFocused -> colorScheme.primary
+        else -> Color.Transparent
+      },
+    label = "session_url_border",
+  )
+  val barShape = RoundedCornerShape(dimens.radiusMD)
 
   Column(modifier = modifier.fillMaxWidth()) {
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .background(color = glowColor, shape = outerShape)
-        .padding(3.dp),
+    Surface(
+      shape = barShape,
+      color = colorScheme.surfaceVariant,
+      border = BorderStroke(if (isFocused || isError) 1.5.dp else 0.dp, borderColor),
     ) {
-      Surface(
-        modifier = Modifier
-          .fillMaxWidth()
-          .then(
-            if (elevated) {
-              Modifier.shadow(
-                elevation = 8.dp,
-                shape = barShape,
-                ambientColor = shadowTint,
-                spotColor = shadowTint,
-              )
-            } else {
-              Modifier
+      Column {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = 12.dp, end = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(
+            imageVector = securityIcon,
+            contentDescription = stringResource(securityDesc),
+            tint = securityTint,
+            modifier = Modifier.size(dimens.iconSM + 1.dp),
+          )
+          ScrollableUrlInput(
+            value = value,
+            placeholder = stringResource(R.string.url_placeholder),
+            containerColor = colorScheme.surfaceVariant,
+            isFocused = isFocused,
+            onFocusChange = { isFocused = it },
+            onValueChange = onValueChange,
+            onSubmit = {
+              focusManager.clearFocus()
+              onSubmit()
             },
-          ),
-        shape = barShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(if (isFocused || isError) 1.5.dp else dimens.borderThin, borderColor),
-        tonalElevation = 0.dp,
-      ) {
-        Column {
-          Row(
             modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = dimens.addressBarHeight)
-              .padding(start = 6.dp, end = 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Box(
-              modifier = Modifier
-                .size(30.dp)
-                .background(
-                  color = securityTint.copy(alpha = 0.13f),
-                  shape = RoundedCornerShape(dimens.radiusSM),
-                ),
-              contentAlignment = Alignment.Center,
+              .weight(1f)
+              .heightIn(min = 48.dp),
+            testTag = "url_input",
+          )
+          if (value.isNotEmpty()) {
+            IconButton(
+              onClick = { onValueChange("") },
+              modifier = Modifier.testTag("url_clear_button"),
             ) {
               Icon(
-                imageVector = securityIcon,
-                contentDescription = stringResource(securityDesc),
-                tint = securityTint,
+                imageVector = AppIcons.Close,
+                contentDescription = stringResource(R.string.cd_clear_url),
+                tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(dimens.iconSM),
               )
             }
-            Box(
-              modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = dimens.spaceSM),
-              contentAlignment = Alignment.CenterStart,
-            ) {
-              if (value.isEmpty()) {
-                Text(
-                  text = stringResource(R.string.url_placeholder),
-                  style = LogMonoStyles.urlInput,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
-              BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = LogMonoStyles.urlInput.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions =
-                  KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go,
-                    autoCorrectEnabled = false,
-                  ),
-                keyboardActions =
-                  KeyboardActions(
-                    onGo = {
-                      focusManager.clearFocus()
-                      onSubmit()
-                    },
-                  ),
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .onFocusChanged { isFocused = it.isFocused }
-                  .testTag("url_input"),
-              )
-            }
-            if (value.isNotEmpty()) {
-              IconButton(
-                onClick = { onValueChange("") },
-                modifier = Modifier.testTag("url_clear_button"),
-              ) {
-                Icon(
-                  imageVector = AppIcons.Close,
-                  contentDescription = stringResource(R.string.cd_clear_url),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.size(dimens.iconSM),
-                )
-              }
-            }
-            IconButton(
-              onClick = {
+          }
+          val goCd = stringResource(R.string.cd_go)
+          Box(
+            modifier = Modifier
+              .size(48.dp)
+              .clip(CircleShape)
+              .clickable(role = Role.Button) {
                 focusManager.clearFocus()
                 onSubmit()
-              },
-              modifier = Modifier.testTag("url_go_button"),
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(32.dp)
-                  .background(
-                    color =
-                      if (hasInput || elevated) MaterialTheme.colorScheme.primary
-                      else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = CircleShape,
-                  ),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = AppIcons.ArrowRight,
-                  contentDescription = stringResource(R.string.cd_go),
-                  tint =
-                    if (hasInput || elevated) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.size(dimens.iconSM),
-                )
               }
+              .semantics { contentDescription = goCd }
+              .testTag("url_go_button"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Box(
+              modifier = Modifier
+                .size(34.dp)
+                .background(colorScheme.primary, CircleShape),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = AppIcons.ArrowRightSlim,
+                contentDescription = null,
+                tint = colorScheme.onPrimary,
+                modifier = Modifier.size(16.dp),
+              )
             }
           }
-          if (loadState is PageLoadState.Loading) {
-            LinearProgressIndicator(
-              progress = { (loadState.progress.coerceIn(0, 100)) / 100f },
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(dimens.progressBarHeight),
-              color = MaterialTheme.colorScheme.primary,
-              trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            )
-          }
+        }
+        if (loadState is PageLoadState.Loading) {
+          LinearProgressIndicator(
+            progress = { (loadState.progress.coerceIn(0, 100)) / 100f },
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(dimens.progressBarHeight),
+            color = colorScheme.primary,
+            trackColor = Color.Transparent,
+          )
         }
       }
     }
@@ -252,8 +184,8 @@ fun AddressBar(
       Text(
         text = stringResource(R.string.error_invalid_url),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(start = dimens.spaceMD, top = dimens.spaceXXS),
+        color = colorScheme.error,
+        modifier = Modifier.padding(start = dimens.spaceSM, top = dimens.spaceXXS),
       )
     }
   }

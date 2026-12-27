@@ -98,6 +98,81 @@ object AppIcons {
     )
   }
 
+  val Settings: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "RI_Settings",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f,
+    ).apply {
+      val stroke = SolidColor(Color.Black)
+      // Outer circle
+      path(
+        stroke = stroke,
+        strokeLineWidth = 1.85f,
+        strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+      ) {
+        moveTo(18.5f, 12f)
+        curveTo(18.5f, 15.59f, 15.59f, 18.5f, 12f, 18.5f)
+        curveTo(8.41f, 18.5f, 5.5f, 15.59f, 5.5f, 12f)
+        curveTo(5.5f, 8.41f, 8.41f, 5.5f, 12f, 5.5f)
+        curveTo(15.59f, 5.5f, 18.5f, 8.41f, 18.5f, 12f)
+        close()
+      }
+      // 8 radial ticks matching the crisp settings gear in the reference design
+      path(
+        stroke = stroke,
+        strokeLineWidth = 1.85f,
+        strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+      ) {
+        // Cardinal ticks
+        moveTo(12f, 2.5f); lineTo(12f, 5.2f)
+        moveTo(12f, 18.8f); lineTo(12f, 21.5f)
+        moveTo(2.5f, 12f); lineTo(5.2f, 12f)
+        moveTo(18.8f, 12f); lineTo(21.5f, 12f)
+        // Diagonal ticks
+        moveTo(5.3f, 5.3f); lineTo(7.2f, 7.2f)
+        moveTo(16.8f, 16.8f); lineTo(18.7f, 18.7f)
+        moveTo(18.7f, 5.3f); lineTo(16.8f, 7.2f)
+        moveTo(7.2f, 16.8f); lineTo(5.3f, 18.7f)
+      }
+      // Center dot
+      path(fill = stroke) {
+        moveTo(13.6f, 12f)
+        curveTo(13.6f, 12.88f, 12.88f, 13.6f, 12f, 13.6f)
+        curveTo(11.12f, 13.6f, 10.4f, 12.88f, 10.4f, 12f)
+        curveTo(10.4f, 11.12f, 11.12f, 10.4f, 12f, 10.4f)
+        curveTo(12.88f, 10.4f, 13.6f, 11.12f, 13.6f, 12f)
+        close()
+      }
+    }.build()
+  }
+
+  val ArrowRightSlim: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "RI_ArrowRightSlim",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f,
+      autoMirror = true,
+    ).apply {
+      path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.9f,
+        strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+        strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+      ) {
+        moveTo(5f, 12f)
+        lineTo(18.5f, 12f)
+        moveTo(13.5f, 7f)
+        lineTo(18.5f, 12f)
+        lineTo(13.5f, 17f)
+      }
+    }.build()
+  }
+
   // Inspector Modules
   val TerminalBox: ImageVector by lazy {
     riIcon(

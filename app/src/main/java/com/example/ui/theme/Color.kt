@@ -38,6 +38,11 @@ data class HeroColors(
   val onHero: Color = Color.White,
   val heroChipBg: Color = Color.White.copy(alpha = 0.22f),
   val heroRingStroke: Color = Color.White.copy(alpha = 0.24f),
+  val ambientGlow: Color = gradGlow,
+  val ambientGlowSecondary: Color = gradStart,
+  val buttonGradStart: Color = gradStart,
+  val buttonGradEnd: Color = gradEnd,
+  val urlBarGlow: Color = gradGlow,
 )
 
 /** Colors Material 3 has no slot for: console log levels. */

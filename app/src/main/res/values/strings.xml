@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">WeDebug</string>
-    <string name="app_tagline">Inspect localhost &amp; live web consoles</string>
+    <string name="app_tagline">Debug localhost and live sites</string>
 
     <!-- Navigation & Toolbar -->
     <string name="cd_back">Navigate back</string>
@@ -10,8 +10,10 @@
     <string name="cd_stop">Stop loading</string>
     <string name="hard_reload_done">Hard reloaded (cache bypassed)</string>
     <string name="badge_no_cache">NO CACHE</string>
-    <string name="badge_errors_format">%1$d ERR</string>
-    <string name="badge_warns_format">%1$d WRN</string>
+    <string name="badge_errors_format">%1$d error</string>
+    <string name="badge_errors_plural_format">%1$d errors</string>
+    <string name="badge_warns_format">%1$d warning</string>
+    <string name="badge_warns_plural_format">%1$d warnings</string>
     <string name="settings_disable_cache">Disable cache</string>
     <string name="settings_disable_cache_desc">Always fetch fresh files from server (LOAD_NO_CACHE)</string>
     <string name="cd_home">Open start page</string>
@@ -27,17 +29,19 @@
     <string name="cd_app_logo">WeDebug logo</string>
 
     <!-- Address Bar -->
-    <string name="url_placeholder">URL or localhost:3000</string>
+    <string name="url_placeholder">Enter URL</string>
     <string name="error_invalid_url">Enter a valid URL or localhost port</string>
 
     <!-- Home / Presets -->
-    <string name="home_recent_urls">Recent Sessions</string>
+    <string name="home_recent_urls">Recent</string>
+    <string name="home_recent_count">Recent (%1$d)</string>
     <string name="cd_toggle_recent_sessions">Expand or collapse recent sessions</string>
     <string name="home_clear_history">Clear</string>
-    <string name="home_empty_recent_title">No recent sessions</string>
-    <string name="home_empty_recent_desc">Recent URLs will appear here.</string>
-    <string name="home_try_sandbox">Console Sandbox</string>
-    <string name="home_sandbox_subtitle">Test console, storage &amp; network live</string>
+    <string name="home_empty_recent_title">Nothing yet.</string>
+    <string name="home_empty_recent_desc">Opened URLs appear here.</string>
+    <string name="home_try_sandbox">Console sandbox</string>
+    <string name="home_sandbox_url_label">sandbox://console</string>
+    <string name="home_sandbox_subtitle">Test live log, warn, error &amp; info output</string>
 
     <!-- Console Module -->
     <string name="console_title">Console</string>
@@ -69,17 +73,22 @@
 
     <!-- Layout Modes -->
     <string name="layout_split">Split</string>
-    <string name="layout_split_screen">Split screen</string>
-    <string name="layout_float">Float</string>
+    <string name="layout_split_screen">Split view</string>
+    <string name="layout_float">Sheet</string>
+    <string name="layout_sheet_full">Bottom sheet</string>
     <string name="layout_web">Web</string>
     <string name="layout_console">Debug</string>
     <string name="layout_web_only">Web only</string>
     <string name="layout_debug_only">Debug only</string>
     <string name="cd_more_options">More options</string>
-    <string name="menu_hard_reload">Hard reload</string>
+    <string name="menu_hard_reload">Clear cache &amp; reload</string>
+    <string name="menu_copy_url">Copy URL</string>
+    <string name="menu_close_session">Close</string>
     <string name="menu_desktop_site">Desktop site</string>
     <string name="menu_disable_cache">Disable cache</string>
     <string name="menu_settings">Settings</string>
+    <string name="status_no_issues">No issues</string>
+    <string name="toast_nothing_to_reload">Nothing to reload</string>
     <string name="cd_toggle_inspector_mode">Switch between split screen and floating debugger</string>
     <string name="cd_float_bubble">Open floating debug panel</string>
     <string name="cd_float_drag">Drag to move floating debug panel</string>
@@ -89,43 +98,42 @@
     <string name="float_mode_label">Float</string>
 
     <!-- Settings Sheet -->
-    <string name="settings_title">Debugger Settings</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_inspector_mode">Debug Panel Layout</string>
-    <string name="settings_section_webview">WebView Engine</string>
-    <string name="settings_section_console">Console Capture</string>
-    <string name="settings_section_storage">Data &amp; Cache</string>
+    <string name="settings_section_inspector_mode">Debug panel</string>
+    <string name="settings_section_webview">WebView</string>
+    <string name="settings_section_console">Console</string>
+    <string name="settings_section_storage">Data</string>
     <string name="settings_section_about">About</string>
 
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_dark">Dark</string>
-    <string name="settings_theme_purple">Purple</string>
     <string name="settings_theme_light">Light</string>
 
-    <string name="settings_js_enabled">JavaScript execution</string>
-    <string name="settings_js_desc">Required for most sites and console output</string>
-    <string name="settings_dom_storage">DOM storage (localStorage)</string>
+    <string name="settings_js_enabled">JavaScript</string>
+    <string name="settings_js_desc">Required for sites and console output</string>
+    <string name="settings_dom_storage">DOM storage</string>
     <string name="settings_dom_desc">Allow localStorage and sessionStorage</string>
-    <string name="settings_desktop_ua">Desktop user agent</string>
+    <string name="settings_desktop_ua">Desktop mode</string>
     <string name="settings_desktop_desc">Request desktop viewport &amp; headers</string>
-    <string name="settings_zoom_controls">Pinch-to-zoom</string>
+    <string name="settings_zoom_controls">Pinch to zoom</string>
     <string name="settings_zoom_desc">Allow zooming inside WebView</string>
-    <string name="settings_remote_debug">Chrome remote debugging</string>
-    <string name="settings_remote_desc">Expose WebView to chrome://inspect</string>
+    <string name="settings_remote_debug">Remote debugging</string>
+    <string name="settings_remote_desc">Expose WebView to Chromium DevTools (inspect/#devices)</string>
 
-    <string name="settings_preserve_logs">Preserve logs on reload</string>
-    <string name="settings_preserve_desc">Keep earlier console messages when navigating</string>
-    <string name="settings_auto_scroll">Auto-scroll to latest</string>
-    <string name="settings_auto_scroll_desc">Follow newest incoming log entries</string>
-    <string name="settings_buffer_limit">Max buffer: %1$d entries</string>
+    <string name="settings_preserve_logs">Preserve logs</string>
+    <string name="settings_preserve_desc">Keep entries across reloads</string>
+    <string name="settings_auto_scroll">Auto-scroll</string>
+    <string name="settings_auto_scroll_desc">Follow newest log entries</string>
+    <string name="settings_buffer_limit">Max entries</string>
 
-    <string name="settings_clear_history">Clear recent URLs</string>
-    <string name="settings_clear_cache">Clear WebView cache</string>
-    <string name="settings_cache_cleared">WebView cache cleared</string>
-    <string name="settings_history_cleared">Recent URLs cleared</string>
+    <string name="settings_clear_history">Clear recent</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_history_cleared">Recent cleared</string>
 
-    <string name="settings_version_format">Version %1$s (build %2$d)</string>
-    <string name="settings_open_source_note">100% free, local-only Android WebView inspector. No tracking, no cloud required.</string>
+    <string name="settings_version_format">WeDebug %1$s (build %2$d) · Local only. No tracking.</string>
+    <string name="settings_open_source_note">Local only. No tracking.</string>
 
     <!-- Storage & Cookies Module -->
     <string name="storage_title">Storage</string>

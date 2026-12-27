@@ -10,18 +10,18 @@ import com.example.ui.theme.LogColors
 import com.example.ui.theme.OutlineLegendPalette
 import com.example.ui.theme.ThemePalette
 
-// Dark — neutral ash grey surfaces with one crisp blue accent (WeDebug Design Spec)
+// Dark — exact neutral ash grey tokens from WeDebug Design Spec §2.1
 val BlueDark = Color(0xFF6C98FF)
 val BgDark = Color(0xFF1C1C1C)
-val SurfaceDark = Color(0xFF262626)
-val SoftDark = Color(0xFF303030)
+val SurfaceDark = Color(0xFF252525)
+val SoftDark = Color(0x0FFFFFFF)        // rgba(255,255,255,.06)
 val InkDark = Color(0xFFEDEDED)
-val MutedDark = Color(0xFF9E9E9E)
-val LineDark = Color(0xFF383838)
+val MutedDark = Color(0xFF9A9A9A)
+val LineDark = Color(0x17FFFFFF)        // rgba(255,255,255,.09)
 val OnAccentDark = Color(0xFF141414)
 val WarnDark = Color(0xFFE5B454)
 val ErrorDark = Color(0xFFFF7A85)
-val SecureDark = Color(0xFF4ADE80)
+val SecureDark = Color(0xFF4CC38A)
 
 val DarkColors: ColorScheme =
   darkColorScheme(
@@ -32,7 +32,7 @@ val DarkColors: ColorScheme =
     secondary = BlueDark,
     onSecondary = OnAccentDark,
     secondaryContainer = SoftDark,
-    onSecondaryContainer = BlueDark,
+    onSecondaryContainer = InkDark,
     tertiary = BlueDark,
     background = BgDark,
     onBackground = InkDark,
@@ -43,13 +43,13 @@ val DarkColors: ColorScheme =
     surfaceContainerLowest = BgDark,
     surfaceContainerLow = SurfaceDark,
     surfaceContainer = SurfaceDark,
-    surfaceContainerHigh = SoftDark,
-    surfaceContainerHighest = LineDark,
+    surfaceContainerHigh = Color(0xFF303030),
+    surfaceContainerHighest = Color(0xFF3A3A3A),
     outline = MutedDark,
     outlineVariant = LineDark,
     error = ErrorDark,
     onError = OnAccentDark,
-    errorContainer = ErrorDark.copy(alpha = 0.16f),
+    errorContainer = ErrorDark.copy(alpha = 0.14f),
     onErrorContainer = ErrorDark,
     scrim = Color(0xFF000000),
   )
@@ -60,9 +60,14 @@ val DarkHeroColors =
   HeroColors(
     gradStart = Color(0xFF1B3796),
     gradEnd = Color(0xFF2A55CF),
-    gradGlow = Color(0xFF4A78E6),
-    sandboxStart = Color(0xFF1F2A4D),
-    sandboxEnd = Color(0xFF262626),
+    gradGlow = Color(0xFF2A55CF),
+    sandboxStart = SurfaceDark,
+    sandboxEnd = SurfaceDark,
+    ambientGlow = Color(0xFF2A55CF),
+    ambientGlowSecondary = Color(0xFF1B3796),
+    buttonGradStart = BlueDark,
+    buttonGradEnd = BlueDark,
+    urlBarGlow = Color(0xFF0A1E5A),
   )
 
 val DarkLogColors =
@@ -75,21 +80,21 @@ val DarkLogColors =
     debugRowBg = Color.Transparent,
     infoText = BlueDark,
     infoBadge = BlueDark,
-    infoRowBg = BlueDark.copy(alpha = 0.10f),
+    infoRowBg = Color.Transparent,
     warnText = WarnDark,
     warnBadge = WarnDark,
-    warnRowBg = WarnDark.copy(alpha = 0.12f),
+    warnRowBg = Color.Transparent,
     errorText = ErrorDark,
     errorBadge = ErrorDark,
-    errorRowBg = ErrorDark.copy(alpha = 0.14f),
+    errorRowBg = Color.Transparent,
     dividerSubtle = LineDark,
     consoleBackground = SurfaceDark,
     securitySecure = SecureDark,
     securityLocal = BlueDark,
     securityHttp = WarnDark,
     statusActiveDot = SecureDark,
-    heroOverlayStart = Color(0xEE1B3796),
-    heroOverlayEnd = Color(0x662A55CF),
+    heroOverlayStart = Color(0xFF1B3796),
+    heroOverlayEnd = Color(0xFF2A55CF),
   )
 
 val DarkOutlineLegend =
