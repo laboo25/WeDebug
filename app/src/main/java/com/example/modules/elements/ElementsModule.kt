@@ -35,7 +35,6 @@ import com.example.core.model.SelectorQueryState
 import com.example.core.model.ViewportPreset
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.InspectorPillChip
-import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle

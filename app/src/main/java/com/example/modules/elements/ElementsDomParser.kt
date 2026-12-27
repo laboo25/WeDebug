@@ -129,6 +129,15 @@ internal object ElementsDomParser {
           }
         }
       } ?: emptyList()
+    val inlineStyles =
+      obj.optJSONArray("inlineStyles")?.let { arr ->
+        buildList {
+          for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            add(CssPropertyEntry(item.optString("name"), item.optString("value")))
+          }
+        }
+      } ?: emptyList()
     val styles =
       obj.optJSONArray("computedStyles")?.let { arr ->
         buildList {
@@ -138,6 +147,19 @@ internal object ElementsDomParser {
           }
         }
       } ?: emptyList()
+    val ancestors =
+      obj.optJSONArray("ancestorTrail")?.let { arr ->
+        buildList {
+          for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            add(ElementNodeRef(item.optString("path"), item.optString("label")))
+          }
+        }
+      } ?: emptyList()
+    val prevSiblingRef =
+      obj.optJSONObject("prevSiblingRef")?.let { ElementNodeRef(it.optString("path"), it.optString("label")) }
+    val nextSiblingRef =
+      obj.optJSONObject("nextSiblingRef")?.let { ElementNodeRef(it.optString("path"), it.optString("label")) }
     return SelectedElementDetails(
       path = obj.optString("path"),
       tag = obj.optString("tag"),
@@ -149,7 +171,11 @@ internal object ElementsDomParser {
       isHidden = obj.optBoolean("isHidden"),
       boxModel = boxModel,
       attributes = attrs,
+      inlineStyles = inlineStyles,
       computedStyles = styles,
+      ancestorTrail = ancestors,
+      prevSiblingRef = prevSiblingRef,
+      nextSiblingRef = nextSiblingRef,
       parentRef = parentRef,
       childRefs = children,
     )

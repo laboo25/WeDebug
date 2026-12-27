@@ -54,6 +54,11 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
       ),
     )
   val uiState: StateFlow<DebuggerUiState> = _uiState.asStateFlow()
+  val localCode = LocalCodeController(application, _uiState) { openUrl(it) }
+
+  init {
+    _uiState.update { it.copy(localCodeBundle = localCode.loadInitial()) }
+  }
 
   private val _webCommands = MutableSharedFlow<WebViewCommand>(extraBufferCapacity = 16)
   val webCommands: SharedFlow<WebViewCommand> = _webCommands.asSharedFlow()
@@ -79,7 +84,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
 
     val canonical = normalized.trim().trimEnd('/').lowercase()
     val updatedRecents =
-      if (normalized == AppConfig.SANDBOX_URL) current.recentUrls
+      if (normalized == AppConfig.SANDBOX_URL || normalized == AppConfig.LOCAL_CODE_URL) current.recentUrls
       else (listOf(normalized) + current.recentUrls.filterNot { it.trim().trimEnd('/').lowercase() == canonical })
         .take(AppConfig.MAX_RECENT_URLS)
     repository.saveRecentUrls(updatedRecents)
@@ -291,9 +296,11 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
     }
   }
 
-  fun updateSplitRatio(deltaFraction: Float) {
-    _uiState.update { current ->
-      current.copy(splitRatio = DebuggerStateOps.clampedSplitRatio(current.splitRatio, deltaFraction))
+  fun commitSplitRatio(ratio: Float) {
+    val clamped = ratio.coerceIn(AppConfig.MIN_SPLIT_RATIO, AppConfig.MAX_SPLIT_RATIO)
+    repository.saveSplitRatio(clamped)
+    if (_uiState.value.splitRatio != clamped) {
+      _uiState.update { it.copy(splitRatio = clamped) }
     }
   }
 
@@ -309,8 +316,6 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun setFloatingPanelOpen(open: Boolean) { _uiState.update { it.copy(isFloatingPanelOpen = open) } }
-
-  fun persistSplitRatio() { repository.saveSplitRatio(_uiState.value.splitRatio) }
 
   fun setSettingsOpen(open: Boolean) { _uiState.update { it.copy(isSettingsOpen = open) } }
 

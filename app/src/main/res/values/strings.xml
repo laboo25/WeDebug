@@ -42,6 +42,18 @@
     <string name="home_try_sandbox">Console sandbox</string>
     <string name="home_sandbox_url_label">sandbox://console</string>
     <string name="home_sandbox_subtitle">Test live log, warn, error &amp; info output</string>
+    <string name="home_local_code">Local HTML / CSS / JS</string>
+    <string name="home_local_code_label">local://playground</string>
+    <string name="local_code_title">Local Code</string>
+    <string name="local_code_run">Run</string>
+    <string name="local_code_edit">Edit code</string>
+    <string name="local_code_import">Import file</string>
+    <string name="local_code_reset">Reset template</string>
+    <string name="local_code_wrap">Toggle line wrap</string>
+    <string name="local_code_imported">Imported %1$s</string>
+    <string name="local_code_import_failed">Could not read selected file</string>
+    <string name="local_code_reset_done">Starter template restored</string>
+    <string name="local_code_placeholder">Write %1$s code…</string>
 
     <!-- Console Module -->
     <string name="console_title">Console</string>
@@ -122,6 +134,17 @@
     <string name="settings_zoom_desc">Allow zooming inside WebView</string>
     <string name="settings_remote_debug">Remote debugging</string>
     <string name="settings_remote_desc">Expose WebView to Chromium DevTools (inspect/#devices)</string>
+    <string name="cd_remote_debug_help">How to remote debug with USB or Wireless</string>
+    <string name="remote_guide_title">Remote Debugging</string>
+    <string name="remote_guide_subtitle">Inspect WebView with any Chromium browser on PC</string>
+    <string name="remote_guide_tab_usb">USB</string>
+    <string name="remote_guide_tab_wireless">Wireless</string>
+    <string name="remote_guide_status_on">Remote debugging is ON</string>
+    <string name="remote_guide_status_off">Remote debugging is OFF</string>
+    <string name="remote_guide_turn_on">Turn on</string>
+    <string name="remote_guide_browsers_note">Works in Chrome, Edge, Brave, Opera, Vivaldi, and Arc (replace chrome:// with edge://, brave://, etc.).</string>
+    <string name="remote_guide_copied">Copied</string>
+    <string name="remote_guide_done">Got it</string>
 
     <string name="settings_preserve_logs">Preserve logs</string>
     <string name="settings_preserve_desc">Keep entries across reloads</string>
@@ -292,6 +315,17 @@
     <string name="elements_removed">Element removed from DOM</string>
     <string name="elements_html_format">Format</string>
     <string name="elements_html_search_hint">Search HTML</string>
+    <string name="elements_inline_styles_title">Inline Overrides</string>
+    <string name="elements_computed_search_hint">Filter styles</string>
+    <string name="elements_computed_empty">No matching styles</string>
+    <string name="elements_outer_html_title">Outer HTML</string>
+    <string name="elements_reset">Reset</string>
+    <string name="elements_expand_all">Expand all</string>
+    <string name="elements_collapse_all">Collapse all</string>
+    <string name="elements_prev_sibling">Prev</string>
+    <string name="elements_next_sibling">Next</string>
+    <string name="elements_copy">Copy</string>
+    <string name="elements_hidden_label">hidden</string>
 
     <!-- Misc -->
     <string name="cd_remove_recent">Remove recent URL</string>

@@ -138,7 +138,11 @@ data class SelectedElementDetails(
   val isHidden: Boolean = false,
   val boxModel: ElementBoxModel = ElementBoxModel(),
   val attributes: List<ElementAttributeEntry> = emptyList(),
+  val inlineStyles: List<CssPropertyEntry> = emptyList(),
   val computedStyles: List<CssPropertyEntry> = emptyList(),
+  val ancestorTrail: List<ElementNodeRef> = emptyList(),
+  val prevSiblingRef: ElementNodeRef? = null,
+  val nextSiblingRef: ElementNodeRef? = null,
   val parentRef: ElementNodeRef? = null,
   val childRefs: List<ElementNodeRef> = emptyList(),
 ) {

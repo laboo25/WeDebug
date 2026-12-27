@@ -76,6 +76,10 @@ object AppConfig {
   // Special Internal URLs & Schemes
   const val SANDBOX_URL = "wedebug://sandbox"
   const val SANDBOX_BASE_URL = "https://sandbox.wedebug.local/"
+  const val LOCAL_CODE_URL = "wedebug://local-code"
+  const val LOCAL_CODE_BASE_URL = "https://local.wedebug.local/"
+  const val LOCAL_CODE_DISPLAY = "local://playground"
+  const val LOCAL_CODE_MAX_CHARS = 500_000
   val ALLOWED_SCHEMES = setOf("http", "https", "about")
   val LOCAL_HOSTS = setOf("localhost", "127.0.0.1", "10.0.2.2", "10.0.3.2", "0.0.0.0")
   const val DEFAULT_LOCAL_SCHEME = "http://"

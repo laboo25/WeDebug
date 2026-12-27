@@ -36,6 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -81,6 +85,7 @@ fun SettingsSheet(
 
   val dimens = WeDebugStyle.dimens
   val colorScheme = MaterialTheme.colorScheme
+  var showRemoteDebugGuide by remember { mutableStateOf(false) }
 
   Box(
     modifier = modifier
@@ -216,6 +221,26 @@ fun SettingsSheet(
         checked = settings.remoteDebuggingEnabled,
         testTag = "settings_remote_debug_switch",
         onCheckedChange = { onUpdateSettings(settings.copy(remoteDebuggingEnabled = it)) },
+        titleAction = {
+          val helpDesc = stringResource(R.string.cd_remote_debug_help)
+          Box(
+            modifier = Modifier
+              .minimumInteractiveComponentSize()
+              .size(22.dp)
+              .clip(CircleShape)
+              .background(colorScheme.surfaceVariant)
+              .clickable(role = Role.Button) { showRemoteDebugGuide = true }
+              .semantics { contentDescription = helpDesc }
+              .testTag("settings_remote_debug_help_button"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = "?",
+              style = LogMonoStyles.logMeta.copy(fontWeight = FontWeight.SemiBold),
+              color = colorScheme.primary,
+            )
+          }
+        },
       )
       HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
       SettingsHairlineSwitch(
@@ -325,6 +350,16 @@ fun SettingsSheet(
       Spacer(modifier = Modifier.height(28.dp))
     }
   }
+
+  if (showRemoteDebugGuide) {
+    RemoteDebugGuideSheet(
+      remoteDebuggingEnabled = settings.remoteDebuggingEnabled,
+      onEnableRemoteDebug = {
+        onUpdateSettings(settings.copy(remoteDebuggingEnabled = true))
+      },
+      onDismiss = { showRemoteDebugGuide = false },
+    )
+  }
 }
 
 @Composable
@@ -380,6 +415,7 @@ private fun SettingsHairlineSwitch(
   checked: Boolean,
   testTag: String,
   onCheckedChange: (Boolean) -> Unit,
+  titleAction: (@Composable () -> Unit)? = null,
 ) {
   val colorScheme = MaterialTheme.colorScheme
   val trackColor by animateColorAsState(
@@ -406,14 +442,20 @@ private fun SettingsHairlineSwitch(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
-    Text(
-      text = title,
-      style = MaterialTheme.typography.titleMedium,
-      color = colorScheme.onBackground,
+    Row(
       modifier = Modifier
         .weight(1f)
         .padding(end = 12.dp),
-    )
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = colorScheme.onBackground,
+      )
+      titleAction?.invoke()
+    }
     // Spec §4 & §7: 42x24 pill toggle with 18dp white knob
     Box(
       modifier = Modifier

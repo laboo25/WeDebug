@@ -139,6 +139,9 @@ data class DebuggerUiState(
   val elementsSearchQuery: String = "",
   val htmlSliceMode: HtmlSliceMode = HtmlSliceMode.FULL,
   val isSettingsOpen: Boolean = false,
+  val localCodeBundle: LocalCodeBundle = LocalCodeBundle(),
+  val isLocalCodeEditorOpen: Boolean = false,
+  val activeCodeTab: CodeTab = CodeTab.HTML,
   val statusMessage: String? = null,
 ) {
   val isOnHomeScreen: Boolean get() = activeUrl == null

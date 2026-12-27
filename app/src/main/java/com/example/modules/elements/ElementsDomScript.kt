@@ -14,8 +14,12 @@ import org.json.JSONObject
 object ElementsDomScript {
   private const val COMPUTED_PROPS_JS =
     "['display','position','color','background-color','font-family','font-size','font-weight'," +
-      "'line-height','width','height','margin','padding','border','border-radius','box-sizing'," +
-      "'flex-direction','justify-content','align-items','gap','z-index','opacity','overflow']"
+      "'font-style','line-height','letter-spacing','text-align','text-decoration'," +
+      "'width','height','min-width','max-width','min-height','max-height'," +
+      "'margin','padding','border','border-radius','box-sizing','box-shadow'," +
+      "'flex','flex-direction','justify-content','align-items','align-self','gap'," +
+      "'grid-template-columns','z-index','opacity','visibility','overflow','overflow-x','overflow-y'," +
+      "'transform','object-fit','cursor','pointer-events']"
 
   private fun helperJs(): String {
     val boxId = JSONObject.quote(AppConfig.ELEMENTS_HIGHLIGHT_ID)
@@ -102,41 +106,7 @@ object ElementsDomScript {
         }
         return segs.join(' > ') || el.tagName.toLowerCase();
       }
-      function _drawHighlight(el) {
-        try {
-          if (!el || _isInternal(el)) return;
-          var rect = el.getBoundingClientRect();
-          var box = document.getElementById($boxId);
-          if (!box) {
-            box = document.createElement('div');
-            box.id = $boxId;
-            box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #2F6BFF;background:rgba(47,107,255,0.16);border-radius:3px;box-sizing:border-box;transition:all 80ms ease;';
-            (document.body || document.documentElement).appendChild(box);
-          }
-          var tip = document.getElementById($tipId);
-          if (!tip) {
-            tip = document.createElement('div');
-            tip.id = $tipId;
-            tip.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;background:#0F172A;color:#FFFFFF;font:600 11px/1.2 monospace;padding:3px 6px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.28);max-width:92vw;overflow:hidden;text-overflow:ellipsis;';
-            (document.body || document.documentElement).appendChild(tip);
-          }
-          box.style.left = rect.left + 'px';
-          box.style.top = rect.top + 'px';
-          box.style.width = Math.max(2, rect.width) + 'px';
-          box.style.height = Math.max(2, rect.height) + 'px';
-          box.style.display = 'block';
-          tip.textContent = _shortLabel(el) + ' · ' + Math.round(rect.width) + '×' + Math.round(rect.height);
-          var tipTop = rect.top > 28 ? (rect.top - 24) : (rect.bottom + 4);
-          if (tipTop > window.innerHeight - 24) tipTop = Math.max(4, window.innerHeight - 24);
-          tip.style.left = Math.max(4, Math.min(rect.left, window.innerWidth - 180)) + 'px';
-          tip.style.top = Math.max(4, tipTop) + 'px';
-          tip.style.display = 'block';
-        } catch (e) {}
-      }
-      function _clearHighlight() {
-        var b = document.getElementById($boxId); if (b && b.parentNode) b.parentNode.removeChild(b);
-        var t = document.getElementById($tipId); if (t && t.parentNode) t.parentNode.removeChild(t);
-      }
+      ${ElementsOverlayJs.drawHighlightFunction()}
       function _pf(v) { return parseFloat(v) || 0; }
       function _collect(el) {
         if (!el || _isInternal(el)) return null;
@@ -144,11 +114,18 @@ object ElementsDomScript {
         var cs = window.getComputedStyle(el);
         var attrs = [];
         if (el.attributes) {
-          for (var i = 0; i < el.attributes.length && i < 32; i++) {
+          for (var i = 0; i < el.attributes.length && i < 36; i++) {
             var a = el.attributes[i];
             var av = a.value || '';
             if (av.length > 260) av = av.slice(0, 260) + '…';
             attrs.push({ name: a.name, value: av });
+          }
+        }
+        var inlineStyles = [];
+        if (el.style && el.style.length) {
+          for (var s = 0; s < el.style.length && s < 40; s++) {
+            var sp = el.style[s];
+            inlineStyles.push({ name: sp, value: el.style.getPropertyValue(sp) || '' });
           }
         }
         var props = $COMPUTED_PROPS_JS;
@@ -158,12 +135,26 @@ object ElementsDomScript {
           var val = cs.getPropertyValue(p);
           if (val) styles.push({ name: p, value: val });
         }
+        var ancestorTrail = [];
+        var anc = el.parentElement;
+        while (anc && anc.nodeType === 1 && !_isInternal(anc) && ancestorTrail.length < 10) {
+          ancestorTrail.unshift({ path: _getPath(anc), label: _shortLabel(anc) });
+          anc = anc.parentElement;
+        }
+        var prevRef = null;
+        var prev = el.previousElementSibling;
+        while (prev && _isInternal(prev)) prev = prev.previousElementSibling;
+        if (prev) prevRef = { path: _getPath(prev), label: _shortLabel(prev) };
+        var nextRef = null;
+        var next = el.nextElementSibling;
+        while (next && _isInternal(next)) next = next.nextElementSibling;
+        if (next) nextRef = { path: _getPath(next), label: _shortLabel(next) };
         var parentRef = null;
         if (el.parentElement && !_isInternal(el.parentElement)) {
           parentRef = { path: _getPath(el.parentElement), label: _shortLabel(el.parentElement) };
         }
         var childRefs = [];
-        for (var k = 0; k < el.children.length && k < 12; k++) {
+        for (var k = 0; k < el.children.length && k < 14; k++) {
           var ch = el.children[k];
           if (!_isInternal(ch)) {
             childRefs.push({ path: _getPath(ch), label: _shortLabel(ch) });
@@ -191,7 +182,11 @@ object ElementsDomScript {
             pt: _pf(cs.paddingTop), pr: _pf(cs.paddingRight), pb: _pf(cs.paddingBottom), pl: _pf(cs.paddingLeft)
           },
           attributes: attrs,
+          inlineStyles: inlineStyles,
           computedStyles: styles,
+          ancestorTrail: ancestorTrail,
+          prevSiblingRef: prevRef,
+          nextSiblingRef: nextRef,
           parentRef: parentRef,
           childRefs: childRefs
         };
@@ -353,7 +348,11 @@ object ElementsDomScript {
           ${helperJs()}
           var el = _byPath($pathLit);
           if (!el || _isInternal(el)) return 'null';
-          el.style.setProperty($propLit, $valLit);
+          if ($valLit === '') {
+            el.style.removeProperty($propLit);
+          } else {
+            el.style.setProperty($propLit, $valLit);
+          }
           _drawHighlight(el);
           return JSON.stringify(_collect(el));
         } catch (e) { return 'null'; }

@@ -43,12 +43,14 @@ fun BrowserStatusStrip(
   onToggleCache: () -> Unit,
   onResetViewport: () -> Unit,
   onToggleOutlines: () -> Unit,
+  isLocalCodeSession: Boolean = false,
+  onEditLocalCode: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val logColors = WeDebugStyle.logColors
   val isFixedViewport = viewportPreset != ViewportPreset.RESPONSIVE
   val hasAnyItem =
-    errorCount > 0 || warnCount > 0 || disableCache || isFixedViewport || elementOutlinesEnabled
+    isLocalCodeSession || errorCount > 0 || warnCount > 0 || disableCache || isFixedViewport || elementOutlinesEnabled
 
   if (!hasAnyItem) return
 
@@ -61,6 +63,15 @@ fun BrowserStatusStrip(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
+    if (isLocalCodeSession) {
+      StatusDotItem(
+        dotColor = MaterialTheme.colorScheme.primary,
+        text = stringResource(R.string.local_code_edit),
+        textColor = MaterialTheme.colorScheme.primary,
+        testTag = "toolbar_edit_local_code_badge",
+        onClick = onEditLocalCode,
+      )
+    }
     if (errorCount > 0) {
       val label =
         if (errorCount == 1) stringResource(R.string.badge_errors_format, errorCount)

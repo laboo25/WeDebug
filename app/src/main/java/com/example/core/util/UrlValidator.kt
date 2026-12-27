@@ -21,6 +21,9 @@ object UrlValidator {
     if (trimmed.equals(AppConfig.SANDBOX_URL, ignoreCase = true)) {
       return AppConfig.SANDBOX_URL
     }
+    if (trimmed.equals(AppConfig.LOCAL_CODE_URL, ignoreCase = true)) {
+      return AppConfig.LOCAL_CODE_URL
+    }
 
     val candidate =
       when {
@@ -45,7 +48,7 @@ object UrlValidator {
 
   fun isLocalUrl(url: String?): Boolean {
     if (url.isNullOrBlank()) return false
-    if (url == AppConfig.SANDBOX_URL) return true
+    if (url == AppConfig.SANDBOX_URL || url == AppConfig.LOCAL_CODE_URL) return true
     val host = Uri.parse(url).host?.lowercase() ?: return false
     return host in AppConfig.LOCAL_HOSTS ||
       host.startsWith("192.168.") ||
@@ -55,7 +58,7 @@ object UrlValidator {
 
   fun securityType(url: String?): UrlSecurityType {
     if (url.isNullOrBlank()) return UrlSecurityType.LOCAL_DEV
-    if (url == AppConfig.SANDBOX_URL) return UrlSecurityType.SANDBOX
+    if (url == AppConfig.SANDBOX_URL || url == AppConfig.LOCAL_CODE_URL) return UrlSecurityType.SANDBOX
     if (isLocalUrl(url)) return UrlSecurityType.LOCAL_DEV
     return if (url.startsWith("https://", ignoreCase = true)) {
       UrlSecurityType.SECURE_HTTPS
@@ -66,6 +69,7 @@ object UrlValidator {
 
   fun compactDisplay(url: String): String {
     if (url == AppConfig.SANDBOX_URL) return "sandbox://console"
+    if (url == AppConfig.LOCAL_CODE_URL) return AppConfig.LOCAL_CODE_DISPLAY
     return url
       .replaceFirst(Regex("^https?://", RegexOption.IGNORE_CASE), "")
       .removeSuffix("/")

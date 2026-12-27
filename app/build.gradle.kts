@@ -16,8 +16,8 @@ android {
     applicationId = "com.mirazkbr.wedebug"
     minSdk = 24
     targetSdk = 37
-    versionCode = 34
-    versionName = "1.0.33"
+    versionCode = 38
+    versionName = "1.0.37"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

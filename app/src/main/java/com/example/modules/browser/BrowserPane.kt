@@ -42,6 +42,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.core.config.AppConfig
 import com.example.core.model.BrowserSettings
 import com.example.core.model.ElementsSnapshot
+import com.example.core.model.LocalCodeBundle
 import com.example.core.model.LogLevel
 import com.example.core.model.NetworkRequestEntry
 import com.example.core.model.PageLoadState
@@ -63,6 +64,7 @@ import kotlinx.coroutines.flow.SharedFlow
 @Composable
 fun BrowserPane(
   activeUrl: String,
+  localCodeBundle: LocalCodeBundle,
   settings: BrowserSettings,
   viewportPreset: ViewportPreset,
   elementOutlinesEnabled: Boolean,
@@ -88,6 +90,7 @@ fun BrowserPane(
   modifier: Modifier = Modifier,
 ) {
   val latestActiveUrl by rememberUpdatedState(activeUrl)
+  val latestLocalCode by rememberUpdatedState(localCodeBundle)
   val latestSettings by rememberUpdatedState(settings)
   val latestOutlinesEnabled by rememberUpdatedState(elementOutlinesEnabled)
   val latestOnConsoleLog by rememberUpdatedState(onConsoleLog)
@@ -130,20 +133,20 @@ fun BrowserPane(
       val currentSettings = latestSettings
       when (command) {
         is WebViewCommand.Load -> {
-          loadTarget(view, command.url)
+          loadTarget(view, command.url, latestLocalCode)
           lastLoadedUrl = command.url
         }
         WebViewCommand.Reload -> {
-          if (currentUrl == AppConfig.SANDBOX_URL) {
-            loadTarget(view, AppConfig.SANDBOX_URL)
+          if (currentUrl == AppConfig.SANDBOX_URL || currentUrl == AppConfig.LOCAL_CODE_URL) {
+            loadTarget(view, currentUrl, latestLocalCode)
           } else {
             view.reload()
           }
         }
         WebViewCommand.HardReload -> {
           view.clearCache(true)
-          if (currentUrl == AppConfig.SANDBOX_URL) {
-            loadTarget(view, AppConfig.SANDBOX_URL)
+          if (currentUrl == AppConfig.SANDBOX_URL || currentUrl == AppConfig.LOCAL_CODE_URL) {
+            loadTarget(view, currentUrl, latestLocalCode)
           } else {
             pendingHardReloadRestore = true
             view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
@@ -334,7 +337,7 @@ fun BrowserPane(
               false
             }
             webViewRef = this
-            loadTarget(this, latestActiveUrl)
+            loadTarget(this, latestActiveUrl, latestLocalCode)
             lastLoadedUrl = latestActiveUrl
           }
         },
@@ -347,7 +350,7 @@ fun BrowserPane(
             lastAppliedViewport = currentViewport
           }
           if (lastLoadedUrl != latestActiveUrl) {
-            loadTarget(view, latestActiveUrl)
+            loadTarget(view, latestActiveUrl, latestLocalCode)
             lastLoadedUrl = latestActiveUrl
           }
         },

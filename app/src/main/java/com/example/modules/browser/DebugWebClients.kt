@@ -85,6 +85,7 @@ class DebugWebViewClient(
   override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
     val uri = request?.url ?: return true
     if (uri.toString().startsWith(AppConfig.SANDBOX_BASE_URL)) return false
+    if (uri.toString().startsWith(AppConfig.LOCAL_CODE_BASE_URL)) return false
     if (!UrlValidator.isAllowedNavigationScheme(uri)) {
       onConsoleLog(
         LogLevel.WARN,
@@ -101,7 +102,7 @@ class DebugWebViewClient(
     injectNetworkHook(view)
     val resolvedUrl = url.orEmpty()
     onPageStarted(
-      if (resolvedUrl.startsWith(AppConfig.SANDBOX_BASE_URL)) AppConfig.SANDBOX_URL else resolvedUrl,
+      normalizeInternalUrl(resolvedUrl),
       view?.canGoBack() == true,
       view?.canGoForward() == true,
     )
@@ -111,11 +112,18 @@ class DebugWebViewClient(
     injectNetworkHook(view)
     val resolvedUrl = url.orEmpty()
     onPageFinished(
-      if (resolvedUrl.startsWith(AppConfig.SANDBOX_BASE_URL)) AppConfig.SANDBOX_URL else resolvedUrl,
+      normalizeInternalUrl(resolvedUrl),
       view?.canGoBack() == true,
       view?.canGoForward() == true,
     )
   }
+
+  private fun normalizeInternalUrl(resolvedUrl: String): String =
+    when {
+      resolvedUrl.startsWith(AppConfig.SANDBOX_BASE_URL) -> AppConfig.SANDBOX_URL
+      resolvedUrl.startsWith(AppConfig.LOCAL_CODE_BASE_URL) -> AppConfig.LOCAL_CODE_URL
+      else -> resolvedUrl
+    }
 
   override fun onReceivedError(
     view: WebView?,

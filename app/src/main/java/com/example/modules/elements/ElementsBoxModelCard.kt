@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,10 +30,11 @@ import com.example.R
 import com.example.core.model.ElementBoxModel
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Reusable visual CSS Box Model diagram and property swatch row for the Elements inspector.
+ * Hairline-styled visual CSS Box Model diagram and property swatch row for the Elements inspector.
  */
 @Composable
 fun BoxModelCard(boxModel: ElementBoxModel) {
@@ -42,22 +44,36 @@ fun BoxModelCard(boxModel: ElementBoxModel) {
   val paddingColor = Color(0xFF10B981).copy(alpha = 0.16f)
   val contentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
 
-  Surface(
-    shape = RoundedCornerShape(dimens.radiusLG),
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = dimens.spaceMD, vertical = dimens.spaceSM),
+    verticalArrangement = Arrangement.spacedBy(dimens.spaceSM),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(dimens.spaceMD),
-      verticalArrangement = Arrangement.spacedBy(dimens.spaceSM),
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       Text(
         text = stringResource(R.string.elements_box_model_title),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      Text(
+        text = "${boxModel.width.roundToInt()} × ${boxModel.height.roundToInt()} px",
+        style = LogMonoStyles.logMeta,
+        color = MaterialTheme.colorScheme.primary,
+      )
+    }
+
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .padding(8.dp),
+    ) {
       BoxLayer(
         label = "margin",
         top = boxModel.marginTop,
@@ -91,7 +107,7 @@ fun BoxModelCard(boxModel: ElementBoxModel) {
               contentAlignment = Alignment.Center,
             ) {
               Text(
-                text = "${boxModel.width.roundToInt()} × ${boxModel.height.roundToInt()} px",
+                text = "${boxModel.width.roundToInt()} × ${boxModel.height.roundToInt()}",
                 style = LogMonoStyles.badge,
                 color = MaterialTheme.colorScheme.primary,
               )
@@ -162,14 +178,17 @@ fun KeyValueSwatchRow(
   value: String,
   swatchColor: Color?,
   onClick: () -> Unit,
+  trailing: (@Composable () -> Unit)? = null,
 ) {
   val dimens = WeDebugStyle.dimens
+  val logColors = WeDebugStyle.logColors
   Column {
     Row(
       modifier = Modifier
         .fillMaxWidth()
+        .heightIn(min = dimens.minTouchTarget)
         .clickable(onClick = onClick)
-        .padding(vertical = dimens.spaceXS),
+        .padding(horizontal = dimens.spaceMD, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(dimens.spaceXS),
     ) {
@@ -183,7 +202,7 @@ fun KeyValueSwatchRow(
       )
       if (swatchColor != null) {
         Surface(
-          modifier = Modifier.size(14.dp),
+          modifier = Modifier.size(13.dp),
           shape = RoundedCornerShape(4.dp),
           color = swatchColor,
           border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -198,10 +217,11 @@ fun KeyValueSwatchRow(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
       )
+      trailing?.invoke()
     }
     HorizontalDivider(
       thickness = dimens.borderThin,
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+      color = logColors.dividerSubtle,
     )
   }
 }
@@ -209,10 +229,19 @@ fun KeyValueSwatchRow(
 private fun fmtPx(value: Float): String =
   if (value == 0f) "0" else value.roundToInt().toString()
 
+private val NUMBER_TOKEN_REGEX = Regex("""[\d.]+""")
+
+/**
+ * Parses common CSS color strings (`#hex` 3/4/6/8-digit, `rgb()`, `rgba()`, `hsl()`, `hsla()`)
+ * into a Compose [Color] for inline inspector swatches.
+ */
 internal fun parseCssColorOrNull(raw: String): Color? {
   val s = raw.trim().lowercase()
+  if (s.startsWith("#")) {
+    return parseHexColorOrNull(s.removePrefix("#"))
+  }
   if (s.startsWith("rgb(") || s.startsWith("rgba(")) {
-    val nums = Regex("""[\d.]+""").findAll(s).mapNotNull { it.value.toFloatOrNull() }.toList()
+    val nums = NUMBER_TOKEN_REGEX.findAll(s).mapNotNull { it.value.toFloatOrNull() }.toList()
     if (nums.size >= 3) {
       val r = nums[0].toInt().coerceIn(0, 255)
       val g = nums[1].toInt().coerceIn(0, 255)
@@ -221,5 +250,56 @@ internal fun parseCssColorOrNull(raw: String): Color? {
       return Color(r / 255f, g / 255f, b / 255f, a)
     }
   }
+  if (s.startsWith("hsl(") || s.startsWith("hsla(")) {
+    val nums = NUMBER_TOKEN_REGEX.findAll(s).mapNotNull { it.value.toFloatOrNull() }.toList()
+    if (nums.size >= 3) {
+      val h = ((nums[0] % 360f) + 360f) % 360f
+      val sat = (nums[1] / 100f).coerceIn(0f, 1f)
+      val lig = (nums[2] / 100f).coerceIn(0f, 1f)
+      val alpha = if (nums.size >= 4) nums[3].coerceIn(0f, 1f) else 1f
+      return hslToColor(h, sat, lig, alpha)
+    }
+  }
   return null
+}
+
+private fun parseHexColorOrNull(hex: String): Color? {
+  val expanded =
+    when (hex.length) {
+      3 -> "${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}ff"
+      4 -> "${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}"
+      6 -> "${hex}ff"
+      8 -> hex
+      else -> return null
+    }
+  return try {
+    val r = expanded.substring(0, 2).toInt(16)
+    val g = expanded.substring(2, 4).toInt(16)
+    val b = expanded.substring(4, 6).toInt(16)
+    val a = expanded.substring(6, 8).toInt(16)
+    Color(r / 255f, g / 255f, b / 255f, a / 255f)
+  } catch (_: NumberFormatException) {
+    null
+  }
+}
+
+private fun hslToColor(h: Float, s: Float, l: Float, a: Float): Color {
+  val c = (1f - abs(2f * l - 1f)) * s
+  val x = c * (1f - abs((h / 60f) % 2f - 1f))
+  val m = l - c / 2f
+  val (r1, g1, b1) =
+    when {
+      h < 60f -> Triple(c, x, 0f)
+      h < 120f -> Triple(x, c, 0f)
+      h < 180f -> Triple(0f, c, x)
+      h < 240f -> Triple(0f, x, c)
+      h < 300f -> Triple(x, 0f, c)
+      else -> Triple(c, 0f, x)
+    }
+  return Color(
+    red = (r1 + m).coerceIn(0f, 1f),
+    green = (g1 + m).coerceIn(0f, 1f),
+    blue = (b1 + m).coerceIn(0f, 1f),
+    alpha = a,
+  )
 }

@@ -86,6 +86,7 @@ fun PresetsHomeScreen(
   onToggleDesktop: () -> Unit,
   onOpenSettings: () -> Unit,
   onOpenUrl: (String) -> Unit,
+  onOpenLocalCodeEditor: () -> Unit,
   onRemoveRecent: (String) -> Unit,
   onClearRecent: () -> Unit,
   onNothingToReload: () -> Unit,
@@ -330,6 +331,50 @@ fun PresetsHomeScreen(
           )
           Text(
             text = stringResource(R.string.home_sandbox_url_label),
+            style = LogMonoStyles.logMeta,
+            color = colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Icon(
+          imageVector = AppIcons.ArrowRightS,
+          contentDescription = null,
+          tint = colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(dimens.iconSM),
+        )
+      }
+      HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
+
+      // Local HTML/CSS/JS editor & runner row (.lrow — hairline bottom, NO card container)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable(role = Role.Button) {
+            focusManager.clearFocus()
+            onOpenLocalCodeEditor()
+          }
+          .padding(vertical = 15.dp)
+          .testTag("preset_local_code_card"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Icon(
+          imageVector = AppIcons.CodeView,
+          contentDescription = null,
+          tint = colorScheme.primary,
+          modifier = Modifier.size(dimens.iconLG),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = stringResource(R.string.home_local_code),
+            style = MaterialTheme.typography.titleMedium,
+            color = colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = stringResource(R.string.home_local_code_label),
             style = LogMonoStyles.logMeta,
             color = colorScheme.onSurfaceVariant,
             maxLines = 1,

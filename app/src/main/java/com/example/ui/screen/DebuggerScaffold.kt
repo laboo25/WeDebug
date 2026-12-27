@@ -47,6 +47,7 @@ import com.example.core.model.LogLevel
 import com.example.core.model.StorageItem
 import com.example.core.model.ViewportPreset
 import com.example.core.util.LogFormatter
+import com.example.modules.localcode.LocalCodeEditorOverlay
 import com.example.modules.network.NetworkDetailSheet
 import com.example.modules.network.NetworkHookScript
 import com.example.modules.presets.PresetsHomeScreen
@@ -85,6 +86,8 @@ fun DebuggerScaffold(
   val nothingToReloadLabel = stringResource(R.string.toast_nothing_to_reload)
   val outlinesOnLabel = stringResource(R.string.elements_outlines_on)
   val outlinesOffLabel = stringResource(R.string.elements_outlines_off)
+  val importFailedLabel = stringResource(R.string.local_code_import_failed)
+  val resetDoneLabel = stringResource(R.string.local_code_reset_done)
   val levelCounts = remember(uiState.logs) { uiState.logs.groupingBy { it.level }.eachCount() }
   val totalErrorCount = levelCounts[LogLevel.ERROR] ?: 0
   val totalWarnCount = levelCounts[LogLevel.WARN] ?: 0
@@ -93,7 +96,7 @@ fun DebuggerScaffold(
       uiState.filteredLogs
     }
 
-  BackHandler(enabled = !uiState.isOnHomeScreen && !uiState.isSettingsOpen) {
+  BackHandler(enabled = !uiState.isOnHomeScreen && !uiState.isSettingsOpen && !uiState.isLocalCodeEditorOpen) {
     if (uiState.canGoBack) {
       viewModel.goBack()
     } else {
@@ -133,13 +136,14 @@ fun DebuggerScaffold(
           urlInputError = uiState.urlInputError,
           desktopMode = uiState.settings.desktopMode,
           isSettingsOpen = uiState.isSettingsOpen,
-          isHomeVisible = activeUrl == null && !uiState.isSettingsOpen,
+          isHomeVisible = activeUrl == null && !uiState.isSettingsOpen && !uiState.isLocalCodeEditorOpen,
           recentUrls = uiState.recentUrls,
           onAddressChange = viewModel::onAddressInputChanged,
           onAddressSubmit = viewModel::submitAddressInput,
           onToggleDesktop = viewModel::toggleDesktopMode,
           onOpenSettings = { viewModel.setSettingsOpen(true) },
           onOpenUrl = viewModel::openUrl,
+          onOpenLocalCodeEditor = viewModel.localCode::openEditor,
           onRemoveRecent = viewModel::removeRecentUrl,
           onClearRecent = { viewModel.clearRecentUrls(historyClearedLabel) },
           onNothingToReload = { viewModel.showStatusMessage(nothingToReloadLabel) },
@@ -258,6 +262,11 @@ fun DebuggerScaffold(
                     focusManager.clearFocus()
                     viewModel.toggleElementOutlines(outlinesOnLabel, outlinesOffLabel)
                   },
+                  isLocalCodeSession = sessionUrl == AppConfig.LOCAL_CODE_URL,
+                  onEditLocalCode = {
+                    focusManager.clearFocus()
+                    viewModel.localCode.openEditor()
+                  },
                 )
                 HorizontalDivider(
                   thickness = dimens.borderThin,
@@ -307,6 +316,35 @@ fun DebuggerScaffold(
             onClearHistory = { viewModel.clearRecentUrls(historyClearedLabel) },
             onClearCache = { viewModel.clearWebViewCache(cacheClearedLabel) },
             onDismiss = { viewModel.setSettingsOpen(false) },
+          )
+        }
+
+        // Full-page Local HTML/CSS/JS editor overlay slides & fades smoothly over Home or Session
+        AnimatedVisibility(
+          visible = uiState.isLocalCodeEditorOpen,
+          enter = slideInVertically(
+            animationSpec = tween(durationMillis = 320, easing = overlayEasing),
+          ) { it / 4 } + fadeIn(animationSpec = tween(durationMillis = 220)),
+          exit = slideOutVertically(
+            animationSpec = tween(durationMillis = 220, easing = overlayEasing),
+          ) { it / 4 } + fadeOut(animationSpec = tween(durationMillis = 180)),
+        ) {
+          LocalCodeEditorOverlay(
+            bundle = uiState.localCodeBundle,
+            activeTab = uiState.activeCodeTab,
+            onSelectTab = viewModel.localCode::selectTab,
+            onUpdateCode = viewModel.localCode::updateCode,
+            onImportFile = { fileName, content ->
+              viewModel.localCode.importFile(
+                fileName = fileName,
+                content = content,
+                importedMessage = context.getString(R.string.local_code_imported, fileName),
+              )
+            },
+            onImportFailed = { viewModel.showStatusMessage(importFailedLabel) },
+            onResetTemplate = { viewModel.localCode.resetTemplate(resetDoneLabel) },
+            onRun = viewModel.localCode::run,
+            onDismiss = viewModel.localCode::closeEditor,
           )
         }
       }

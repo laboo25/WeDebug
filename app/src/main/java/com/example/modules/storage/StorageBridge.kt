@@ -191,7 +191,11 @@ object StorageBridge {
   }
 
   private fun resolveCookieUrl(url: String): String =
-    if (url.startsWith(AppConfig.SANDBOX_URL)) AppConfig.SANDBOX_BASE_URL else url
+    when {
+      url.startsWith(AppConfig.SANDBOX_URL) -> AppConfig.SANDBOX_BASE_URL
+      url.startsWith(AppConfig.LOCAL_CODE_URL) -> AppConfig.LOCAL_CODE_BASE_URL
+      else -> url
+    }
 
   private fun readCookies(url: String): List<StorageItem> {
     if (url.isBlank()) return emptyList()

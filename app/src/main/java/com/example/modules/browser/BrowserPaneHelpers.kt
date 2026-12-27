@@ -30,24 +30,36 @@ import androidx.compose.ui.text.style.TextAlign
 import com.example.R
 import com.example.core.config.AppConfig
 import com.example.core.model.BrowserSettings
+import com.example.core.model.LocalCodeBundle
 import com.example.core.model.PageLoadState
 import com.example.core.model.ViewportPreset
+import com.example.core.util.LocalCodeDefaults
 import com.example.core.util.SandboxHtml
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
 
-internal fun loadTarget(view: WebView, url: String) {
-  if (url == AppConfig.SANDBOX_URL) {
-    view.loadDataWithBaseURL(
-      AppConfig.SANDBOX_BASE_URL,
-      SandboxHtml.build(),
-      "text/html",
-      "UTF-8",
-      null,
-    )
-  } else {
-    view.loadUrl(url)
+internal fun loadTarget(view: WebView, url: String, localCode: LocalCodeBundle) {
+  when (url) {
+    AppConfig.SANDBOX_URL -> {
+      view.loadDataWithBaseURL(
+        AppConfig.SANDBOX_BASE_URL,
+        SandboxHtml.build(),
+        "text/html",
+        "UTF-8",
+        null,
+      )
+    }
+    AppConfig.LOCAL_CODE_URL -> {
+      view.loadDataWithBaseURL(
+        AppConfig.LOCAL_CODE_BASE_URL,
+        LocalCodeDefaults.buildDocument(localCode),
+        "text/html",
+        "UTF-8",
+        null,
+      )
+    }
+    else -> view.loadUrl(url)
   }
 }
 
