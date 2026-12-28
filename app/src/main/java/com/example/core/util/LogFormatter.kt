@@ -8,9 +8,11 @@ import java.util.Date
 import java.util.Locale
 
 object LogFormatter {
-  private val timeFormat = ThreadLocal.withInitial {
-    SimpleDateFormat(AppConfig.TIMESTAMP_PATTERN, Locale.US)
-  }
+  private val timeFormat =
+    object : ThreadLocal<SimpleDateFormat>() {
+      override fun initialValue(): SimpleDateFormat =
+        SimpleDateFormat(AppConfig.TIMESTAMP_PATTERN, Locale.US)
+    }
 
   fun formatTimestamp(timestampMillis: Long): String =
     timeFormat.get()?.format(Date(timestampMillis)) ?: ""

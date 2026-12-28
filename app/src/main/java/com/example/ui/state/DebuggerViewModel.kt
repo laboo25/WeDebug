@@ -42,8 +42,6 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
   private val repository = AppPreferencesRepository(application)
   private val logIdCounter = AtomicLong(1L)
   private val networkIdCounter = AtomicLong(1L)
-  private val pausedBuffer = mutableListOf<ConsoleLogEntry>()
-
   private val _uiState =
     MutableStateFlow(
       DebuggerUiState(
@@ -54,10 +52,16 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
       ),
     )
   val uiState: StateFlow<DebuggerUiState> = _uiState.asStateFlow()
-  val localCode = LocalCodeController(application, _uiState) { openUrl(it) }
+  private val streamBatcher = StreamEventBatcher(viewModelScope, _uiState)
+  val localCode = LocalCodeController(application, viewModelScope, _uiState) { openUrl(it) }
 
   init {
-    _uiState.update { it.copy(localCodeBundle = localCode.loadInitial()) }
+    localCode.loadInitialAsync()
+  }
+
+  override fun onCleared() {
+    streamBatcher.cancel()
+    super.onCleared()
   }
 
   private val _webCommands = MutableSharedFlow<WebViewCommand>(extraBufferCapacity = 16)
@@ -80,7 +84,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
     val normalized = UrlValidator.normalizeOrNull(url) ?: return
     val current = _uiState.value
     val shouldClearLogs = !current.settings.preserveLogsOnReload
-    if (shouldClearLogs) pausedBuffer.clear()
+    if (shouldClearLogs) streamBatcher.clearAll()
 
     val canonical = normalized.trim().trimEnd('/').lowercase()
     val updatedRecents =
@@ -113,7 +117,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun navigateHome() {
-    pausedBuffer.clear()
+    streamBatcher.clearAll()
     _uiState.update(DebuggerStateOps::resetForHome)
   }
 
@@ -133,7 +137,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(loadState = PageLoadState.Loaded) }
       } else {
         if (!state.settings.preserveLogsOnReload) {
-          pausedBuffer.clear()
+          streamBatcher.clearAll()
           _uiState.update(DebuggerStateOps::resetForReload)
         }
         _webCommands.emit(WebViewCommand.Reload)
@@ -146,7 +150,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
     if (state.activeUrl == null) return
     viewModelScope.launch {
       if (!state.settings.preserveLogsOnReload) {
-        pausedBuffer.clear()
+        streamBatcher.clearAll()
         _uiState.update(DebuggerStateOps::resetForReload)
       }
       _webCommands.emit(WebViewCommand.HardReload)
@@ -208,7 +212,7 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun onConsoleLog(level: LogLevel, message: String, sourceId: String, lineNumber: Int) {
-    val entry =
+    streamBatcher.enqueueLog(
       ConsoleLogEntry(
         id = logIdCounter.getAndIncrement(),
         level = level,
@@ -216,48 +220,17 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
         sourceId = sourceId,
         lineNumber = lineNumber,
         timestampMillis = System.currentTimeMillis(),
-      )
-    val state = _uiState.value
-    val maxEntries = state.settings.maxLogEntries
-    if (state.isConsolePaused) {
-      pausedBuffer.add(entry)
-      if (pausedBuffer.size > maxEntries) pausedBuffer.removeAt(0)
-      _uiState.update { it.copy(bufferedWhilePaused = pausedBuffer.size) }
-      return
-    }
-    _uiState.update { current ->
-      val nextLogs =
-        if (current.logs.size >= maxEntries) {
-          val dropCount = current.logs.size - maxEntries + 1
-          ArrayList<ConsoleLogEntry>(maxEntries).apply {
-            addAll(current.logs.subList(dropCount, current.logs.size))
-            add(entry)
-          }
-        } else {
-          ArrayList<ConsoleLogEntry>(current.logs.size + 1).apply {
-            addAll(current.logs)
-            add(entry)
-          }
-        }
-      current.copy(logs = nextLogs)
-    }
+      ),
+    )
   }
 
   fun clearLogs() {
-    pausedBuffer.clear()
+    streamBatcher.clearLogs()
     _uiState.update { it.copy(logs = emptyList(), bufferedWhilePaused = 0, selectedLogEntry = null) }
   }
 
   fun toggleConsolePause() {
-    _uiState.update { current ->
-      if (current.isConsolePaused) {
-        val merged = (current.logs + pausedBuffer).takeLast(current.settings.maxLogEntries)
-        pausedBuffer.clear()
-        current.copy(isConsolePaused = false, logs = merged, bufferedWhilePaused = 0)
-      } else {
-        current.copy(isConsolePaused = true)
-      }
-    }
+    streamBatcher.toggleConsolePause()
   }
 
   fun toggleAutoScroll() {
@@ -430,25 +403,17 @@ class DebuggerViewModel(application: Application) : AndroidViewModel(application
   // --- Network Inspector Module ---
 
   fun onNetworkEvent(entry: NetworkRequestEntry) {
-    if (_uiState.value.isNetworkPaused) return
-    val identified = entry.copy(id = networkIdCounter.getAndIncrement())
-    _uiState.update { current ->
-      val limit = AppConfig.DEFAULT_MAX_NETWORK_ENTRIES
-      val nextRequests =
-        ArrayList<NetworkRequestEntry>(minOf(current.networkRequests.size + 1, limit)).apply {
-          add(identified)
-          val copyCount = minOf(current.networkRequests.size, limit - 1)
-          for (i in 0 until copyCount) add(current.networkRequests[i])
-        }
-      current.copy(networkRequests = nextRequests)
-    }
+    streamBatcher.enqueueNetwork(entry.copy(id = networkIdCounter.getAndIncrement()))
   }
 
   fun selectNetworkFilter(filter: NetworkFilter) { _uiState.update { it.copy(activeNetworkFilter = filter) } }
   fun onNetworkSearchChanged(query: String) { _uiState.update { it.copy(networkSearchQuery = query) } }
   fun resetNetworkFilters() { _uiState.update { it.copy(activeNetworkFilter = NetworkFilter.ALL, networkSearchQuery = "") } }
   fun toggleNetworkPause() { _uiState.update { it.copy(isNetworkPaused = !it.isNetworkPaused) } }
-  fun clearNetworkRequests() { _uiState.update { it.copy(networkRequests = emptyList(), selectedNetworkEntry = null) } }
+  fun clearNetworkRequests() {
+    streamBatcher.clearNetwork()
+    _uiState.update { it.copy(networkRequests = emptyList(), selectedNetworkEntry = null) }
+  }
   fun selectNetworkEntry(entry: NetworkRequestEntry?) { _uiState.update { it.copy(selectedNetworkEntry = entry) } }
 
   // --- Elements & Viewport Inspector Module ---

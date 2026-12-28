@@ -43,6 +43,8 @@ data class HeroColors(
   val buttonGradStart: Color = gradStart,
   val buttonGradEnd: Color = gradEnd,
   val urlBarGlow: Color = gradGlow,
+  val brandWordmarkTint: Color = Color(0xFFD6F0FF),
+  val brandBeacon: Color = Color(0xFF5CF2A5),
 )
 
 /** Colors Material 3 has no slot for: console log levels. */

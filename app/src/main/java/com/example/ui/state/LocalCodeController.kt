@@ -7,28 +7,52 @@ import com.example.core.model.DebuggerUiState
 import com.example.core.model.LocalCodeBundle
 import com.example.core.util.LocalCodeDefaults
 import com.example.data.LocalCodeRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Focused controller managing Local HTML/CSS/JS playground state and app-private file persistence.
- * Keeps DebuggerViewModel concise and modular.
+ * Runs all disk I/O off the main thread on [Dispatchers.IO] with serialized writes.
  */
 class LocalCodeController(
   context: Context,
+  private val scope: CoroutineScope,
   private val uiState: MutableStateFlow<DebuggerUiState>,
   private val onRunLocalUrl: (String) -> Unit,
 ) {
   private val repository = LocalCodeRepository(context)
+  private val ioMutex = Mutex()
+  @Volatile private var hasUserEdited = false
 
-  fun loadInitial(): LocalCodeBundle = repository.load()
+  fun loadInitialAsync() {
+    scope.launch(Dispatchers.IO) {
+      val loaded = ioMutex.withLock { repository.load() }
+      withContext(Dispatchers.Main) {
+        if (!hasUserEdited) {
+          uiState.update { it.copy(localCodeBundle = loaded) }
+        }
+      }
+    }
+  }
+
+  private fun persistAsync(bundle: LocalCodeBundle) {
+    scope.launch(Dispatchers.IO) {
+      ioMutex.withLock { repository.save(bundle) }
+    }
+  }
 
   fun openEditor() {
     uiState.update { it.copy(isLocalCodeEditorOpen = true) }
   }
 
   fun closeEditor() {
-    repository.save(uiState.value.localCodeBundle)
+    persistAsync(uiState.value.localCodeBundle)
     uiState.update { it.copy(isLocalCodeEditorOpen = false) }
   }
 
@@ -37,12 +61,14 @@ class LocalCodeController(
   }
 
   fun updateCode(tab: CodeTab, content: String) {
+    hasUserEdited = true
     uiState.update { current ->
       current.copy(localCodeBundle = current.localCodeBundle.updateTab(tab, content))
     }
   }
 
   fun importFile(fileName: String, content: String, importedMessage: String) {
+    hasUserEdited = true
     val ext = fileName.substringAfterLast('.', "").lowercase()
     val targetTab =
       when (ext) {
@@ -52,7 +78,7 @@ class LocalCodeController(
         else -> uiState.value.activeCodeTab
       }
     val updated = uiState.value.localCodeBundle.updateTab(targetTab, content)
-    repository.save(updated)
+    persistAsync(updated)
     uiState.update {
       it.copy(
         localCodeBundle = updated,
@@ -63,13 +89,14 @@ class LocalCodeController(
   }
 
   fun resetTemplate(message: String) {
+    hasUserEdited = true
     val starter = LocalCodeDefaults.defaultBundle()
-    repository.save(starter)
+    persistAsync(starter)
     uiState.update { it.copy(localCodeBundle = starter, statusMessage = message) }
   }
 
   fun run() {
-    repository.save(uiState.value.localCodeBundle)
+    persistAsync(uiState.value.localCodeBundle)
     uiState.update { it.copy(isLocalCodeEditorOpen = false) }
     onRunLocalUrl(AppConfig.LOCAL_CODE_URL)
   }

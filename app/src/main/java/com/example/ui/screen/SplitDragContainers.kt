@@ -72,6 +72,7 @@ internal fun VerticalSplitPane(
   val density = LocalDensity.current
   val committedRatio = splitRatio.coerceIn(AppConfig.MIN_SPLIT_RATIO, AppConfig.MAX_SPLIT_RATIO)
   val latestCommit by rememberUpdatedState(onCommitRatio)
+  val latestCommittedRatio by rememberUpdatedState(committedRatio)
 
   var isDragging by remember { mutableStateOf(false) }
   var liveRatio by remember { mutableFloatStateOf(committedRatio) }
@@ -84,7 +85,7 @@ internal fun VerticalSplitPane(
     modifier = modifier
       .fillMaxSize()
       .clipToBounds()
-      .background(MaterialTheme.colorScheme.background),
+      .background(MaterialTheme.colorScheme.surface),
   ) {
     val totalPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
     val maxPanelFraction = 1f - AppConfig.MIN_SPLIT_RATIO
@@ -94,16 +95,17 @@ internal fun VerticalSplitPane(
     }
     val baseDividerYPx = (totalPx * committedRatio).roundToInt()
     val grabTouchHalfPx = with(density) { 12.dp.roundToPx() }
-    val handlePillColor =
-      if (isDragging) MaterialTheme.colorScheme.primary
-      else MaterialTheme.colorScheme.outlineVariant
+    val pillTopOffsetPx = with(density) { 8.dp.toPx() }
+    val panelShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 
-    // WebView layer: fixed size during drag (ZERO Chromium relayout jank)
+    // Full-height WebView behind the split panel:
+    // - Zero black triangles under the rounded top-left / top-right corners
+    // - Zero black strip when dragging the panel DOWN (reveals the live webpage)
+    // - Zero Chromium WebView relayout on drag start, every frame, or release
     webContent(
       Modifier
         .align(Alignment.TopCenter)
-        .fillMaxWidth()
-        .height(maxHeight * committedRatio),
+        .fillMaxSize(),
     )
 
     // Inspector panel layer: fixed max height translated purely on GPU via graphicsLayer
@@ -115,14 +117,10 @@ internal fun VerticalSplitPane(
         .graphicsLayer {
           translationY = totalPx * (liveRatio - AppConfig.MIN_SPLIT_RATIO)
         },
-      shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+      shape = panelShape,
       color = MaterialTheme.colorScheme.surface,
-      border = BorderStroke(
-        width = if (isDragging) 1.dp else dimens.borderThin,
-        color =
-          if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-          else MaterialTheme.colorScheme.outlineVariant,
-      ),
+      border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+      shadowElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier
@@ -141,28 +139,18 @@ internal fun VerticalSplitPane(
       }
     }
 
-    // Subtle active accent hairline above the panel while dragging for crisp visual feedback
-    if (isDragging) {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(2.dp)
-          .graphicsLayer {
-            translationY = totalPx * liveRatio
-          }
-          .background(MaterialTheme.colorScheme.primary),
-      )
-      Box(
-        modifier = Modifier
-          .align(Alignment.TopCenter)
-          .width(dimens.dragHandlePillWidth + 8.dp)
-          .height(dimens.dragHandlePillHeight + 1.dp)
-          .graphicsLayer {
-            translationY = totalPx * liveRatio + with(density) { 8.dp.toPx() }
-          }
-          .background(handlePillColor, RoundedCornerShape(dimens.radiusPill)),
-      )
-    }
+    // Always-composed GPU-only active pill overlay (zero layout/composition churn during drag)
+    Box(
+      modifier = Modifier
+        .align(Alignment.TopCenter)
+        .width(dimens.dragHandlePillWidth + 8.dp)
+        .height(dimens.dragHandlePillHeight + 1.dp)
+        .graphicsLayer {
+          alpha = if (isDragging) 1f else 0f
+          translationY = totalPx * liveRatio + pillTopOffsetPx
+        }
+        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(dimens.radiusPill)),
+    )
 
     // Stationary 48dp touch hit-target positioned at the committed divider Y (zero feedback jitter)
     Box(
@@ -171,15 +159,15 @@ internal fun VerticalSplitPane(
         .height(48.dp)
         .offset { IntOffset(0, (baseDividerYPx - grabTouchHalfPx).coerceAtLeast(0)) }
         .semantics { contentDescription = dragDesc }
-        .pointerInput(totalPx, committedRatio) {
+        .pointerInput(totalPx) {
           detectVerticalDragGestures(
             onDragStart = {
               isDragging = true
-              liveRatio = committedRatio
+              liveRatio = latestCommittedRatio
             },
             onDragCancel = {
               isDragging = false
-              liveRatio = committedRatio
+              liveRatio = latestCommittedRatio
             },
             onDragEnd = {
               val finalRatio = liveRatio
@@ -219,6 +207,7 @@ internal fun HorizontalSplitPane(
   val density = LocalDensity.current
   val committedRatio = splitRatio.coerceIn(AppConfig.MIN_SPLIT_RATIO, AppConfig.MAX_SPLIT_RATIO)
   val latestCommit by rememberUpdatedState(onCommitRatio)
+  val latestCommittedRatio by rememberUpdatedState(committedRatio)
 
   var isDragging by remember { mutableStateOf(false) }
   var liveRatio by remember { mutableFloatStateOf(committedRatio) }
@@ -230,7 +219,8 @@ internal fun HorizontalSplitPane(
   BoxWithConstraints(
     modifier = modifier
       .fillMaxSize()
-      .clipToBounds(),
+      .clipToBounds()
+      .background(MaterialTheme.colorScheme.surface),
   ) {
     val totalPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
     val handleHalfPx = with(density) { (dimens.dragHandleThickness / 2).toPx() }
@@ -241,17 +231,17 @@ internal fun HorizontalSplitPane(
         modifier = Modifier
           .width(dimens.dragHandleThickness)
           .fillMaxHeight()
-          .background(MaterialTheme.colorScheme.background)
+          .background(MaterialTheme.colorScheme.surface)
           .semantics { contentDescription = dragDesc }
-          .pointerInput(totalPx, committedRatio) {
+          .pointerInput(totalPx) {
             detectHorizontalDragGestures(
               onDragStart = {
                 isDragging = true
-                liveRatio = committedRatio
+                liveRatio = latestCommittedRatio
               },
               onDragCancel = {
                 isDragging = false
-                liveRatio = committedRatio
+                liveRatio = latestCommittedRatio
               },
               onDragEnd = {
                 val finalRatio = liveRatio
@@ -284,6 +274,7 @@ internal fun HorizontalSplitPane(
         shape = RoundedCornerShape(topStart = 22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
       ) {
         Column(modifier = Modifier.fillMaxSize()) {
           InspectorPanelHeader(
@@ -299,17 +290,16 @@ internal fun HorizontalSplitPane(
       }
     }
 
-    // GPU-translated divider indicator while dragging horizontally
-    if (isDragging) {
-      Box(
-        modifier = Modifier
-          .width(3.dp)
-          .fillMaxHeight()
-          .graphicsLayer {
-            translationX = (totalPx * liveRatio) - handleHalfPx / 8f
-          }
-          .background(MaterialTheme.colorScheme.primary),
-      )
-    }
+    // Always-composed GPU-translated divider indicator while dragging horizontally
+    Box(
+      modifier = Modifier
+        .width(3.dp)
+        .fillMaxHeight()
+        .graphicsLayer {
+          alpha = if (isDragging) 1f else 0f
+          translationX = (totalPx * liveRatio) - handleHalfPx / 8f
+        }
+        .background(MaterialTheme.colorScheme.primary),
+    )
   }
 }

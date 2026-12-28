@@ -135,48 +135,36 @@ fun FloatingInspectorOverlay(
       }
     }
 
-    // Keep WebView bottom padding fixed to the committed snap (ZERO Chromium relayouts during drag)
-    val webBottomPadding =
-      when (snap) {
-        SheetSnap.PEEK -> peekDp
-        SheetSnap.HALF, SheetSnap.FULL -> halfDp
-      }
+    // Keep WebView full-height behind the floating sheet so top rounded corners always sit over
+    // the live webpage (no black corner triangles, no black drag strip, zero WebView relayout).
+    webContent(Modifier.fillMaxSize())
 
-    webContent(
-      Modifier
+    // Always-composed dim scrim rendered purely via GPU alpha (no composition hitch on drag start).
+    Box(
+      modifier = Modifier
         .fillMaxSize()
-        .padding(bottom = webBottomPadding.coerceAtMost(maxHeightDp * 0.85f)),
+        .graphicsLayer {
+          val currentOff = if (isDragging) dragOffsetPx else animatedOffsetPx.value
+          val progress =
+            if (halfOffsetPx > 0f) (1f - (currentOff / halfOffsetPx)).coerceIn(0f, 1f)
+            else 0f
+          alpha = progress * 0.36f
+        }
+        .background(Color.Black),
     )
-
-    // Dim scrim rendered purely via GPU layer alpha based on live sheet position
-    val scrimVisible = snap == SheetSnap.FULL || isDragging
-    if (scrimVisible) {
+    if (snap == SheetSnap.FULL && !isDragging) {
       Box(
         modifier = Modifier
           .fillMaxSize()
-          .graphicsLayer {
-            val currentOff = if (isDragging) dragOffsetPx else animatedOffsetPx.value
-            val progress =
-              if (halfOffsetPx > 0f) (1f - (currentOff / halfOffsetPx)).coerceIn(0f, 1f)
-              else 0f
-            alpha = progress * 0.36f
-          }
-          .background(Color.Black)
-          .then(
-            if (snap == SheetSnap.FULL && !isDragging) {
-              Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { snap = SheetSnap.HALF },
-              )
-            } else {
-              Modifier
-            },
+          .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = { snap = SheetSnap.HALF },
           ),
       )
     }
 
-    // Fixed-height Surface moved purely via GPU translationY (no height relayout or shadow thrash)
+    // Fixed-height Surface moved purely via GPU translationY (no height relayout or shadow bleed).
     val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val sheetBottomPad = with(density) { targetOffsetPx.toDp() }
     Surface(
@@ -191,7 +179,7 @@ fun FloatingInspectorOverlay(
       shape = sheetShape,
       color = colorScheme.surface,
       border = BorderStroke(dimens.borderThin, colorScheme.outlineVariant),
-      shadowElevation = 10.dp,
+      shadowElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier

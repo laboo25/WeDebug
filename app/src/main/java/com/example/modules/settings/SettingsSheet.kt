@@ -86,6 +86,7 @@ fun SettingsSheet(
   val dimens = WeDebugStyle.dimens
   val colorScheme = MaterialTheme.colorScheme
   var showRemoteDebugGuide by remember { mutableStateOf(false) }
+  var showPrivacySheet by remember { mutableStateOf(false) }
 
   Box(
     modifier = modifier
@@ -336,6 +337,31 @@ fun SettingsSheet(
       }
       HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
 
+      // Privacy & Data row (Play Store transparency)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = 50.dp)
+          .clickable(role = Role.Button) { showPrivacySheet = true }
+          .padding(vertical = 4.dp)
+          .testTag("settings_privacy_row"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(R.string.settings_privacy_data),
+          style = MaterialTheme.typography.titleMedium,
+          color = colorScheme.onBackground,
+        )
+        Icon(
+          imageVector = AppIcons.ArrowRightS,
+          contentDescription = null,
+          tint = colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(dimens.iconMD),
+        )
+      }
+      HorizontalDivider(thickness = dimens.borderThin, color = colorScheme.outlineVariant)
+
       // Footer
       Spacer(modifier = Modifier.height(22.dp))
       Text(
@@ -359,6 +385,10 @@ fun SettingsSheet(
       },
       onDismiss = { showRemoteDebugGuide = false },
     )
+  }
+
+  if (showPrivacySheet) {
+    PrivacyInfoSheet(onDismiss = { showPrivacySheet = false })
   }
 }
 

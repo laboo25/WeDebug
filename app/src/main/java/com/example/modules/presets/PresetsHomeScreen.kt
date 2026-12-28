@@ -48,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -58,9 +57,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.R
-import com.example.core.config.AppConfig
 import com.example.core.registry.PresetRegistry
 import com.example.core.util.UrlValidator
+import com.example.ui.components.AppBrandHeroLockup
+import com.example.ui.components.heroAtmosphericBackdrop
 import com.example.ui.theme.AppIcons
 import com.example.ui.theme.LogMonoStyles
 import com.example.ui.theme.WeDebugStyle
@@ -128,8 +128,8 @@ fun PresetsHomeScreen(
 
   BoxWithConstraints(modifier = modifier.fillMaxSize().background(colorScheme.background)) {
     val isCompactHeight = maxHeight < 480.dp
-    val heroTopPad = if (isCompactHeight) 14.dp else 30.dp
-    val heroBottomPad = if (isCompactHeight) 44.dp else 64.dp
+    val heroTopPad = if (isCompactHeight) 14.dp else 28.dp
+    val heroBottomPad = if (isCompactHeight) 44.dp else 60.dp
     Column(
       modifier = Modifier
         .fillMaxSize()
@@ -161,30 +161,24 @@ fun PresetsHomeScreen(
                 start = Offset.Zero,
                 end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
               ),
+            )
+            .heroAtmosphericBackdrop(
+              glowColor = hero.brandWordmarkTint,
+              gridColor = hero.onHero,
             ),
           contentAlignment = Alignment.TopCenter,
         ) {
-          Column(
+          AppBrandHeroLockup(
+            tagline = stringResource(R.string.app_tagline),
+            compact = isCompactHeight,
             modifier = Modifier
               .windowInsetsPadding(topBarWindowInsets())
               .windowInsetsPadding(horizontalSafeWindowInsets())
               .widthIn(max = dimens.maxContentWidth)
               .fillMaxWidth()
-              .padding(start = 24.dp, end = 24.dp, top = heroTopPad, bottom = heroBottomPad),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-          Text(
-            text = AppConfig.APP_NAME,
-            style = MaterialTheme.typography.headlineLarge,
-            color = Color.White,
-          )
-          Text(
-            text = stringResource(R.string.app_tagline),
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color.White.copy(alpha = 0.85f),
+              .padding(start = 22.dp, end = 22.dp, top = heroTopPad, bottom = heroBottomPad),
           )
         }
-      }
 
       HomeAddressBar(
         value = addressInput,

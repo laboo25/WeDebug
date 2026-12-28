@@ -15,6 +15,7 @@ internal object ElementsDesignAuditJs {
     """
       var cssSheets = [];
       var cssVarMap = {};
+      var cssVarCount = 0;
       try {
         var sheets = doc.styleSheets || [];
         for (var si = 0; si < sheets.length && si < 40; si++) {
@@ -36,9 +37,12 @@ internal object ElementsDesignAuditJs {
               if (r.style && r.selectorText && (r.selectorText.indexOf(':root') !== -1 || r.selectorText === 'html')) {
                 for (var vi = 0; vi < r.style.length; vi++) {
                   var prop = r.style[vi];
-                  if (prop && prop.indexOf('--') === 0 && Object.keys(cssVarMap).length < 80) {
+                  if (prop && prop.indexOf('--') === 0 && (cssVarCount < 80 || Object.prototype.hasOwnProperty.call(cssVarMap, prop))) {
                     var val = (r.style.getPropertyValue(prop) || '').trim();
-                    if (val) cssVarMap[prop] = val;
+                    if (val) {
+                      if (!Object.prototype.hasOwnProperty.call(cssVarMap, prop)) cssVarCount++;
+                      cssVarMap[prop] = val;
+                    }
                   }
                 }
               }
@@ -57,9 +61,12 @@ internal object ElementsDesignAuditJs {
         if (root && root.style) {
           for (var rvi = 0; rvi < root.style.length; rvi++) {
             var rp = root.style[rvi];
-            if (rp && rp.indexOf('--') === 0 && Object.keys(cssVarMap).length < 80) {
+            if (rp && rp.indexOf('--') === 0 && (cssVarCount < 80 || Object.prototype.hasOwnProperty.call(cssVarMap, rp))) {
               var rv = (root.style.getPropertyValue(rp) || '').trim();
-              if (rv) cssVarMap[rp] = rv;
+              if (rv) {
+                if (!Object.prototype.hasOwnProperty.call(cssVarMap, rp)) cssVarCount++;
+                cssVarMap[rp] = rv;
+              }
             }
           }
         }

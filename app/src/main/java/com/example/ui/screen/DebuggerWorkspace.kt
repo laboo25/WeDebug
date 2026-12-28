@@ -356,9 +356,8 @@ fun DebuggerWorkspace(
       SplitLayoutMode.CONSOLE_ONLY -> {
         Surface(
           modifier = modifier.fillMaxSize(),
-          shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+          shape = RoundedCornerShape(0.dp),
           color = MaterialTheme.colorScheme.surface,
-          border = BorderStroke(dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.fillMaxSize()) {
             InspectorPanelHeader(

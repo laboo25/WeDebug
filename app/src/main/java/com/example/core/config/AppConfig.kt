@@ -58,7 +58,7 @@ object AppConfig {
   const val DEFAULT_DOM_STORAGE_ENABLED = true
   const val DEFAULT_DESKTOP_UA = false
   const val DEFAULT_ZOOM_CONTROLS = true
-  const val DEFAULT_REMOTE_DEBUG = true
+  const val DEFAULT_REMOTE_DEBUG = false
   const val DEFAULT_DISABLE_CACHE = false
   const val DEFAULT_WEBVIEW_FORCE_DARK = false
   const val DESKTOP_USER_AGENT =
@@ -88,4 +88,7 @@ object AppConfig {
   // Export & Formatting
   const val EXPORT_SEPARATOR = "\n"
   const val PREVIEW_MAX_CHARS = 320
+
+  // Optional public Privacy Policy URL (when set, shown as a link in Privacy & Data sheet)
+  const val PRIVACY_POLICY_URL = ""
 }

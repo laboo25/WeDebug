@@ -39,7 +39,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,14 +106,17 @@ fun LocalCodeEditorOverlay(
     }
   }
 
+  val scope = rememberCoroutineScope()
   val importLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri == null) return@rememberLauncherForActivityResult
-      val result = readDocumentSafely(context, uri)
-      if (result == null) {
-        onImportFailed()
-      } else {
-        onImportFile(result.first, result.second)
+      scope.launch {
+        val result = withContext(Dispatchers.IO) { readDocumentSafely(context, uri) }
+        if (result == null) {
+          onImportFailed()
+        } else {
+          onImportFile(result.first, result.second)
+        }
       }
     }
 

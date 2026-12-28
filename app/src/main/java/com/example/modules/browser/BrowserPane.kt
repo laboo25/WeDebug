@@ -39,6 +39,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.core.config.AppConfig
 import com.example.core.model.BrowserSettings
 import com.example.core.model.ElementsSnapshot
@@ -271,11 +274,36 @@ fun BrowserPane(
     }
   }
 
+  val lifecycleOwner = LocalLifecycleOwner.current
+  DisposableEffect(lifecycleOwner, webViewRef) {
+    val view = webViewRef
+    if (view == null) return@DisposableEffect onDispose {}
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_PAUSE -> {
+          view.onPause()
+          view.pauseTimers()
+        }
+        Lifecycle.Event.ON_RESUME -> {
+          view.onResume()
+          view.resumeTimers()
+        }
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+      view.resumeTimers()
+    }
+  }
+
   DisposableEffect(Unit) {
     onDispose {
       pendingHardReloadRestore = false
       webViewRef?.apply {
         setOnTouchListener(null)
+        resumeTimers()
         stopLoading()
         destroy()
       }

@@ -355,4 +355,18 @@
     <string name="badge_local">LOCAL</string>
     <string name="badge_sandbox">SANDBOX</string>
     <string name="badge_active">ACTIVE</string>
+
+    <!-- Privacy & Data -->
+    <string name="settings_privacy_data">Privacy &amp; data</string>
+    <string name="privacy_sheet_title">Privacy &amp; data</string>
+    <string name="privacy_sheet_subtitle">How WeDebug handles data on your device</string>
+    <string name="privacy_point_local_title">Local-only storage</string>
+    <string name="privacy_point_local_desc">History, logs, settings, and local HTML/CSS/JS files stay strictly in private storage on this device. WeDebug has no analytics, ads, or tracking servers.</string>
+    <string name="privacy_point_perms_title">Minimal permissions</string>
+    <string name="privacy_point_perms_desc">Only INTERNET and ACCESS_NETWORK_STATE are declared to load pages you open. File import uses Android\'s zero-permission system picker.</string>
+    <string name="privacy_point_debug_title">Remote debugging off by default</string>
+    <string name="privacy_point_debug_desc">Chromium remote inspection stays disabled until you explicitly enable it in Settings.</string>
+    <string name="privacy_point_ssl_title">Safe SSL &amp; user control</string>
+    <string name="privacy_point_ssl_desc">Invalid HTTPS certificates are cancelled automatically. You can clear browsing history and cache anytime in Settings.</string>
+    <string name="privacy_open_full_policy">Open full Privacy Policy</string>
 </resources>
